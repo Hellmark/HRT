@@ -105,13 +105,14 @@
 			)
 		)
 		(property "Value" "BAT85"
-			(at 5.866343 0.5 0)
+			(at 1.27 3.14466 180)
 			(layer "F.Fab")
+			(hide yes)
 			(uuid "1ee64d9a-5996-43dc-a92a-4280f0a38c24")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -205,7 +206,7 @@
 			(uuid "93990776-dd31-4bfe-8762-509c313b796d")
 		)
 		(fp_text user "A"
-			(at 4.040001 -1.75 0)
+			(at 4.540001 0.75 0)
 			(layer "F.SilkS")
 			(uuid "31fb6e15-acd1-4b33-89c2-e3143caaf188")
 			(effects
@@ -266,13 +267,13 @@
 			)
 		)
 		(property "Value" "M3"
-			(at -2.75 1.249999 0)
+			(at 4.7 0 0)
 			(layer "F.Fab")
 			(uuid "8f430ca5-a91f-4fc5-bf8d-0413153b1fc7")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -361,7 +362,7 @@
 			)
 		)
 		(property "Value" "220"
-			(at -2.23 -1.749999 0)
+			(at -1.98 -4.999999 0)
 			(layer "F.Fab")
 			(uuid "9657fdeb-4c59-4308-95ff-0635cad727ae")
 			(effects
@@ -509,7 +510,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at -3.25 0.5 90)
+			(at -2.5 1.75 0)
 			(layer "F.Fab")
 			(uuid "866624f8-ad90-4e8b-883a-aaf7ae58a714")
 			(effects
@@ -646,7 +647,7 @@
 			)
 		)
 		(property "Value" "PAIR"
-			(at -2 3.25 90)
+			(at 5.5 6.5 0)
 			(layer "F.Fab")
 			(uuid "0be0d1e4-92ad-49bc-8062-9052ca3a1e0f")
 			(effects
@@ -961,7 +962,7 @@
 		(descr "Diode, DO-34_SOD68 series, Axial, Vertical, pin pitch=2.54mm, length*diameter=3.04*1.6mm^2, https://www.nxp.com/docs/en/data-sheet/KTY83_SER.pdf")
 		(tags "Diode DO-34_SOD68 series Axial Vertical pin pitch 2.54mm  length 3.04mm diameter 1.6mm")
 		(property "Reference" "D4"
-			(at 1.366342 -2.25 0)
+			(at 1.27 -2.25566 0)
 			(layer "F.SilkS")
 			(uuid "6b4d6903-6325-43a0-ad60-632dc78dea39")
 			(effects
@@ -972,13 +973,14 @@
 			)
 		)
 		(property "Value" "BAT85"
-			(at -0.883658 3.5 90)
+			(at 1.27 3.14466 0)
 			(layer "F.Fab")
+			(hide yes)
 			(uuid "998a75eb-2b52-4c5a-aee9-ef9f1e171282")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1137,8 +1139,8 @@
 			(uuid "62762b8a-3958-42c6-9fcf-1b39d49b89d8")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1296,13 +1298,13 @@
 			)
 		)
 		(property "Value" "ESP32-S3 N16R8 dev board"
-			(at -2.578964 -5.415825 0)
+			(at -5.3 0 90)
 			(layer "F.Fab")
 			(uuid "80575cdf-efea-4474-9e87-0f6e08b04502")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2570,13 +2572,14 @@
 			)
 		)
 		(property "Value" "BAT85"
-			(at 1.116342 2.25 90)
+			(at 1.27 2.5 270)
 			(layer "F.Fab")
+			(hide yes)
 			(uuid "330f7292-ddf3-460b-89af-237d31b157ef")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2719,7 +2722,7 @@
 		(descr "Resistor, Axial_DIN0207 series, Axial, Vertical, pin pitch=2.54mm, 0.25W = 1/4W, length*diameter=6.3*2.5mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0207 series Axial Vertical pin pitch 2.54mm 0.25W = 1/4W length 6.3mm diameter 2.5mm")
 		(property "Reference" "R3"
-			(at 4.52 -1.75 0)
+			(at 1.27 -2.37 270)
 			(layer "F.SilkS")
 			(uuid "e7b86a29-a423-4b68-9b17-7fe6d94b0ca5")
 			(effects
@@ -2963,7 +2966,7 @@
 		(descr "Diode, DO-34_SOD68 series, Axial, Vertical, pin pitch=2.54mm, length*diameter=3.04*1.6mm^2, https://www.nxp.com/docs/en/data-sheet/KTY83_SER.pdf")
 		(tags "Diode DO-34_SOD68 series Axial Vertical pin pitch 2.54mm  length 3.04mm diameter 1.6mm")
 		(property "Reference" "D1"
-			(at -2.133658 -2.25 0)
+			(at 1.27 -2.25566 270)
 			(layer "F.SilkS")
 			(uuid "c3697695-43d9-4eb7-b352-696475872945")
 			(effects
@@ -2974,13 +2977,14 @@
 			)
 		)
 		(property "Value" "BAT85"
-			(at 3.616342 -3.25 0)
+			(at 1.27 3.14466 270)
 			(layer "F.Fab")
+			(hide yes)
 			(uuid "b6b5058f-1e10-4dea-ad1f-907ce2616c77")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3074,7 +3078,7 @@
 			(uuid "5ce42f69-c132-4c6b-a8b5-dbdb2615875d")
 		)
 		(fp_text user "A"
-			(at 1.789999 -1.999999 0)
+			(at 3.539999 -1.999999 0)
 			(layer "F.SilkS")
 			(uuid "1ff0e138-b882-443f-95ae-90fc9b6d6d58")
 			(effects
@@ -3416,13 +3420,13 @@
 			)
 		)
 		(property "Value" "22"
-			(at 4.52 -0.75 0)
+			(at 1.27 2.37 90)
 			(layer "F.Fab")
 			(uuid "3b5ca14e-4e49-4356-9d52-a5e0c7a7e9c1")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3552,7 +3556,7 @@
 		(at 102 149 -90)
 		(descr "PJ-307 style 5-pin 3.5mm stereo jack (as measured): S front centre, T/R 5mm back +/-5mm, switches 10mm back +/-2.5mm. Opening faces +Y.")
 		(property "Reference" "J1"
-			(at -2.5 -0.25 0)
+			(at 0 -13.2 270)
 			(layer "F.SilkS")
 			(uuid "d58acb0d-595a-4d34-a2b9-6859c3057ba1")
 			(effects
@@ -3569,8 +3573,8 @@
 			(uuid "2915223c-10c8-4a3d-8fcd-c4488fdeade5")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4090,10 +4094,10 @@
 			(justify left bottom)
 		)
 	)
-	(gr_text "MIDI OUT"
-		(at 108 162.25 0)
+	(gr_text "MIDI IN"
+		(at 107 141.6 0)
 		(layer "F.SilkS")
-		(uuid "75ba73a3-2524-4065-ab96-f114d083d96a")
+		(uuid "196990c1-2cd2-471c-9c8c-458826df432c")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -4101,10 +4105,10 @@
 			)
 		)
 	)
-	(gr_text "MIDI IN"
-		(at 108.25 147.75 0)
+	(gr_text "MIDI OUT"
+		(at 108 162.25 0)
 		(layer "F.SilkS")
-		(uuid "196990c1-2cd2-471c-9c8c-458826df432c")
+		(uuid "75ba73a3-2524-4065-ab96-f114d083d96a")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -4425,6 +4429,17 @@
 					(xy 127.830341 169.219515) (xy 127.830341 168.659906) (xy 127.130829 168.659906) (xy 127.130829 169.219515)
 					(xy 127.060878 169.219515) (xy 127.060878 168.519222) (xy 127.900292 168.519222)
 				)
+			)
+		)
+	)
+	(gr_text "D1-4 BAT85"
+		(at 101.24 138.843171 90)
+		(layer "F.Fab")
+		(uuid "daba1f77-ed84-4e7e-8642-e98c2a5dcf54")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
 			)
 		)
 	)

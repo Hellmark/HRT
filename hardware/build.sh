@@ -18,10 +18,10 @@ kicad-cli pcb export drill --format excellon --excellon-units mm --generate-map 
 kicad-cli sch export pdf -o ../HRT_schematic.pdf HRT.kicad_sch
 kicad-cli sch export bom --fields 'Reference,Value,Footprint,${QUANTITY}' --group-by Value,Footprint \
     --exclude-dnp -o ../HRT_BOM.csv HRT.kicad_sch
-# Pictures for the README: each copper side seen from the top, with the part outlines
+# Pictures for the README, both seen from the top: the top copper with the labels and part outlines, and the bottom copper alone (labels would sit on its traces)
 T=$(mktemp -d)
-kicad-cli pcb export svg --layers F.Cu,F.Fab,Edge.Cuts --mode-single --fit-page-to-board --exclude-drawing-sheet -o "$T/top.svg" HRT.kicad_pcb
-kicad-cli pcb export svg --layers B.Cu,F.Fab,Edge.Cuts --mode-single --fit-page-to-board --exclude-drawing-sheet -o "$T/bottom.svg" HRT.kicad_pcb
+kicad-cli pcb export svg --layers F.Cu,F.Fab,F.SilkS,Edge.Cuts --mode-single --fit-page-to-board --exclude-drawing-sheet -o "$T/top.svg" HRT.kicad_pcb
+kicad-cli pcb export svg --layers B.Cu,Edge.Cuts --mode-single --fit-page-to-board --exclude-drawing-sheet -o "$T/bottom.svg" HRT.kicad_pcb
 for s in top bottom; do
     inkscape "$T/$s.svg" --export-type=png --export-width=600 --export-background=white --export-filename="../pcb_$s.png" >/dev/null 2>&1
 done

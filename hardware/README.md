@@ -6,7 +6,7 @@ A 50 × 70 mm board that the ESP32-S3 dev board plugs into, with the TRS MIDI in
 |---|---|
 | ![Top copper](pcb_top.png) | ![Bottom copper](pcb_bottom.png) |
 
-Both pictures look down through the board from the top. The grey outlines are the parts.
+Both pictures look down through the board from the top. The top one has the part outlines (grey) and labels (yellow); the bottom one is the copper alone, so nothing covers its traces.
 
 ## Before milling: check these on the real parts
 
