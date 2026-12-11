@@ -4,7 +4,7 @@ build/
 sdkconfig
 sdkconfig.old
 managed_components/
-# KiCad: backups, caches, local UI state, and build.sh's check reports
+# KiCad: backups, local history, caches, local UI state, and build.sh's check reports
 hardware/kicad/*-backups/
 hardware/kicad/fp-info-cache
 hardware/kicad/*.kicad_prl
@@ -12,3 +12,4 @@ hardware/kicad/*.lck
 hardware/generator/__pycache__/
 hardware/erc.txt
 hardware/drc.txt
+hardware/kicad/.history/
