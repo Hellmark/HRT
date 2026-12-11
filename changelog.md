@@ -39,3 +39,7 @@ The board was edited in KiCad: an HRT logo on the bottom copper between the sock
 ## 2026-12-11 (generator removed)
 
 Removed the Python generator (`hardware/generator/`) and `hardware/build.sh` from the repository. The board has been edited by hand in KiCad since it was generated, and running them would rebuild it from scratch and undo those edits, so the KiCad board file is now the design and the milling files are exported from it in KiCad. The hardware README says how, and what to change in the dev board socket footprint if the row spacing turns out not to be 25.4 mm. The generator stays in git history.
+
+## 2026-12-11 (case)
+
+Started a 3D-printed case for the carrier board in SolidCraft (`hardware/case/`). The board screws into the base on its three M3 holes, with nut traps underneath, and the lid fits over it with a tongue and groove and two screws from below in an 8 mm strip on the right. The two jack holes are split between base and lid on the jacks' centerline, and one window in the lid's front takes both USB-C plugs. Every size is a parameter. The jack and USB heights are estimates still to be measured, and the pairing button and status LED have no opening yet.

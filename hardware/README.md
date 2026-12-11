@@ -70,3 +70,4 @@ The firmware's defaults match: MIDI out tip on GPIO14 and ring on GPIO13, MIDI i
 | `kicad/` | The KiCad project: open `HRT.kicad_pro`. The board file is the design: after changing it, export the milling files again (File → Fabrication Outputs → Gerbers, then Drill Files, with the F.Cu, B.Cu and Edge.Cuts layers) into `gerber/`. |
 | `gerber/` | Milling files |
 | `HRT_schematic.pdf`, `HRT_BOM.csv` | Schematic and parts list |
+| `case/` | A 3D-printed case for the board ([details](case/README.md)) |
