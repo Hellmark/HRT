@@ -1,0 +1,26 @@
+menu "HRT"
+
+    config HRT_TRS_TX_GPIO
+        int "TRS MIDI out: TX GPIO"
+        range 0 48
+        default 17
+        help
+            GPIO that drives the TRS jack's tip (MIDI pin 5) through 10 ohms.
+            On N16R8 boards GPIO35-37 belong to the PSRAM; don't use them.
+
+    config HRT_TRS_RUNNING_STATUS
+        bool "TRS MIDI out: use running status"
+        default y
+        help
+            Leave out a channel status byte when it repeats the last one sent.
+            Every MIDI receiver should understand this (the spec requires it);
+            turn it off only for one that doesn't.
+
+    config HRT_LOG_MIDI
+        bool "Log every MIDI message"
+        default n
+        help
+            Print each message in hex on the console. Handy when trying a new
+            keyboard; costs time on busy streams.
+
+endmenu
