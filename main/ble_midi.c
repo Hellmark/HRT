@@ -11,11 +11,13 @@
 #include "host/util/util.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
+#include "ble_midi_dec.h"
 #include "ble_midi_enc.h"
 
 void ble_store_config_init(void);
 
-#define NOTIFY_RETRY_TICKS 10 /* how long to wait for the stack to free a buffer */
+#define NOTIFY_RETRY_TICKS 10  /* how long to wait for the stack to free a buffer */
+#define RX_PACKET_MAX      512 /* largest ATT value */
 
 static const char *TAG = "ble_midi";
 
@@ -35,6 +37,11 @@ static volatile bool s_subscribed;
 static volatile uint16_t s_mtu = BLE_ATT_MTU_DFLT;
 static volatile uint32_t s_session; /* bumped on every connect, disconnect and (un)subscribe */
 
+/* NimBLE host task only. */
+static ble_midi_dec_t s_dec;
+static ble_midi_rx_cb_t s_rx;
+static void *s_rx_arg;
+
 /* Router task only. */
 static ble_midi_enc_t s_enc;
 static uint32_t s_session_seen;
@@ -44,14 +51,27 @@ static void advertise(void);
 
 /* ---- GATT ---------------------------------------------------------- */
 
+static void dec_out(const uint8_t *bytes, int len, void *ctx)
+{
+    (void)ctx;
+    if (s_rx) {
+        s_rx(bytes, len, s_rx_arg);
+    }
+}
+
 static int chr_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     (void)conn;
     (void)attr;
     (void)arg;
-    /* Reads return an empty value, as the BLE-MIDI spec asks. Incoming MIDI
-     * (writes) is accepted and, for now, ignored: HRT only sends. */
-    (void)ctxt;
+    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        static uint8_t pkt[RX_PACKET_MAX];
+        uint16_t len = 0;
+        if (ble_hs_mbuf_to_flat(ctxt->om, pkt, sizeof(pkt), &len) == 0) {
+            ble_midi_dec_packet(&s_dec, pkt, len);
+        }
+    }
+    /* Reads return an empty value, as the BLE-MIDI spec asks. */
     return 0;
 }
 
@@ -154,6 +174,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         if (event->connect.status == 0) {
             s_conn = event->connect.conn_handle;
             s_session++;
+            ble_midi_dec_reset(&s_dec);
             ESP_LOGI(TAG, "connected");
             request_fast_interval(event->connect.conn_handle);
         } else {
@@ -166,6 +187,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
         s_subscribed = false;
         s_mtu = BLE_ATT_MTU_DFLT;
         s_session++;
+        ble_midi_dec_reset(&s_dec);
         advertise();
         break;
     case BLE_GAP_EVENT_CONN_UPDATE:
@@ -249,9 +271,12 @@ static void host_task(void *arg)
     nimble_port_freertos_deinit();
 }
 
-esp_err_t ble_midi_init(const char *name)
+esp_err_t ble_midi_init(const char *name, ble_midi_rx_cb_t rx, void *rx_arg)
 {
     ble_midi_enc_init(&s_enc, emit, NULL);
+    ble_midi_dec_init(&s_dec, dec_out, NULL);
+    s_rx = rx;
+    s_rx_arg = rx_arg;
 
     esp_err_t err = nimble_port_init();
     if (err != ESP_OK) {

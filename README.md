@@ -1,14 +1,26 @@
 # HRT
 
-**Host, Relay, Transmit.** A small box for the ESP32-S3: plug a USB MIDI keyboard into it, and its MIDI comes out of a 3.5 mm TRS MIDI jack and over Bluetooth LE MIDI. The keyboard needs no computer, and it gets a wireless option.
+**Host, Relay, Transmit.** A small box for the ESP32-S3: plug a USB MIDI keyboard into it, and its MIDI comes out of a 3.5 mm TRS MIDI jack and over Bluetooth LE MIDI. The keyboard needs no computer, and it gets a wireless option. MIDI also goes the other way: a phone or computer can play the keyboard over Bluetooth, which lights the keys on keyboards like the Casio LK-160.
+
+## Routing
+
+| From ↓ / To → | TRS out | BLE out | USB keyboard |
+|---|---|---|---|
+| USB keyboard | ✓ | ✓ | |
+| BLE in | ✓ | | ✓ |
+| TRS in (planned) | | ✓ | ✓ |
+
+Nothing goes back out where it came in, so HRT can't make a MIDI loop by itself; there is deliberately no TRS thru, since a keyboard plugged into both TRS jacks would hear itself. While one source is partway through a SysEx message, the others' messages wait until it ends.
 
 ## Status
 
 | Part | State |
 |---|---|
-| USB MIDI host (keyboard in) | Written, builds. Not yet tried on hardware. |
+| USB MIDI host (keyboard in and out) | Written, builds. Not yet tried on hardware. |
 | TRS MIDI out (Type A) | Written, builds; GPIO17, running status. Not yet tried on hardware. |
-| BLE MIDI out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
+| BLE MIDI in and out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
+| TRS MIDI in (H11L1 opto) | Planned |
+| Pairing button (GPIO4 + BOOT) | Planned |
 
 ## Hardware
 
@@ -18,6 +30,11 @@
 | USB-A socket or USB-C OTG adapter | The keyboard plugs in here. |
 | 5 V supply for the keyboard | As host, HRT has to put 5 V on the port's VBUS. On most boards that pin is an input only: check for a jumper that powers the OTG port, or wire 5 V to VBUS on a USB-A breakout. A polyfuse is cheap insurance. |
 | Second power or serial port | The native port is busy being the host, so power and logs come in another way: the board's UART USB port, or a USB-serial adapter on UART0. |
+| Cable to the keyboard | A USB-C to USB-B cable, or a USB-C to USB-A OTG adapter plus the keyboard's usual cable. Avoid docks and media hubs, especially ones with power pass-through: they can push 5 V back into the board. |
+
+### Power
+
+HRT runs from the **left USB-C port** (COM): a USB charger, a power bank or a computer. That 5 V also feeds the keyboard through the bridged USB-OTG pads, so a bus-powered keyboard takes its current from the same supply; a keyboard with its own power supply, like the LK-160, takes almost none. HRT itself draws roughly 100–150 mA with Bluetooth on. Some power banks switch off when the load is that small. In a box, 5 V can come in on the **5Vin** pin instead.
 
 ### Tested board
 
@@ -45,8 +62,8 @@ That is TRS Type A, the MIDI Association standard. Some gear (older Arturia and 
 
 | Path | What it is |
 |---|---|
-| `main/` | The app: `usb_midi_host.c` (USB host class driver), `trs_out.c` (UART MIDI out), `ble_midi.c` (NimBLE peripheral), `main.c` (queue and router task) |
-| `components/midi_core/` | Plain C with no ESP-IDF dependency (USB-MIDI packet decoding, running status, BLE-MIDI packet building), tested on the PC |
+| `main/` | The app: `usb_midi_host.c` (USB host class driver, both directions), `trs_out.c` (UART MIDI out), `ble_midi.c` (NimBLE peripheral, both directions), `main.c` (queue and router task) |
+| `components/midi_core/` | Plain C with no ESP-IDF dependency, tested on the PC: USB-MIDI packets both ways, BLE-MIDI packets both ways, running status, and the router (`midi_router.c`: who goes where, SysEx hold) |
 | `test/` | Host tests for `midi_core` |
 
 ## Building
@@ -77,6 +94,6 @@ HRT is a BLE MIDI peripheral: the computer or phone connects to it, not the othe
 | Windows 11 | Windows MIDI Services sees paired BLE MIDI devices; pair HRT in Settings → Bluetooth first |
 | Synth with a BLE MIDI central (WIDI, etc.) | Usually connects to the first BLE MIDI device it finds |
 
-Only MIDI from the keyboard goes out over Bluetooth; anything the central sends to HRT is ignored for now.
+MIDI the central sends to HRT goes to the TRS jack and to the USB keyboard. Casio's light-up keyboards light keys only for notes on certain channels; see the keyboard's manual.
 
 Once HRT is running as a USB host, the native port no longer shows up as a serial device. On a board with a COM port that doesn't matter; on one without, hold BOOT while resetting to flash.
