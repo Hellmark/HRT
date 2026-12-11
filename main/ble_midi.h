@@ -1,6 +1,12 @@
 /* BLE MIDI peripheral (NimBLE): advertises the BLE-MIDI service and
  * swaps MIDI both ways with one connected central (computer, phone,
- * tablet, WIDI dongle). */
+ * tablet, WIDI dongle).
+ *
+ * Pairing: with nothing bonded, any central can connect and pair. Once
+ * something is bonded, only bonded centrals get in, unless the pairing
+ * window is open (ble_midi_open_pairing). A central that hasn't shown
+ * it is bonded within 10 s is disconnected, so it can't hold the one
+ * connection. */
 #pragma once
 
 #include <stdbool.h>
@@ -22,3 +28,19 @@ void ble_midi_send(const uint8_t *bytes, int len);
 /* Sends the packet being built. The router calls this when its queue is
  * empty, so messages that arrive together go out together. */
 void ble_midi_flush(void);
+
+/* Opens the pairing window for seconds; opening it again restarts it.
+ * Any task. */
+void ble_midi_open_pairing(int seconds);
+
+/* Forgets every bonded central and drops the connection. Any task. */
+void ble_midi_forget_all(void);
+
+typedef struct {
+    bool pairing;   /* the pairing window is open */
+    bool connected; /* a central is connected and allowed in */
+    bool bonded;    /* at least one central is bonded */
+} ble_midi_status_t;
+
+/* For the status LED. Any task. */
+ble_midi_status_t ble_midi_status(void);

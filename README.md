@@ -20,7 +20,7 @@ Nothing goes back out where it came in, so HRT can't make a MIDI loop by itself;
 | TRS MIDI out (Type A) | Written, builds; GPIO17, running status. Not yet tried on hardware. |
 | BLE MIDI in and out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
 | TRS MIDI in (H11L1 opto) | Written, builds; GPIO18. Not yet tried on hardware. |
-| Pairing button (GPIO4 + BOOT) | Planned |
+| Pairing button (GPIO4 + BOOT) and status LED | Written, builds. Not yet tried on hardware. |
 
 ## Hardware
 
@@ -83,11 +83,20 @@ MIDI in is optically isolated, as the MIDI spec requires, so the sending gear an
 
 The jack is Type A, like the output. If gear plugged in sends nothing, it may be Type B: swap tip and ring, or use a Type A–B adapter cable. A backwards jack does no harm; it just stays silent.
 
+### Pairing button and LED
+
+| From | Through | To |
+|---|---|---|
+| GPIO4 | Push button (normally open) | GND |
+| GPIO48 | | The board's own RGB LED (WS2812); nothing to wire |
+
+The button needs no resistor: HRT turns on the pin's internal pull-up. BOOT does the same job as the button, minus forgetting devices, so a bare board works without one. If the LED stays dark, check the setting below: the DevKitC-1 v1.1 has it on GPIO38, and some clones need an **RGB** solder jumper bridged.
+
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `main/` | The app: `usb_midi_host.c` (USB host class driver, both directions), `trs_midi.c` (UART MIDI in and out), `ble_midi.c` (NimBLE peripheral, both directions), `main.c` (queue and router task) |
+| `main/` | The app: `usb_midi_host.c` (USB host class driver, both directions), `trs_midi.c` (UART MIDI in and out), `ble_midi.c` (NimBLE peripheral, both directions, pairing), `panel.c` (pairing button and status LED), `main.c` (queue and router task) |
 | `components/midi_core/` | Plain C with no ESP-IDF dependency, tested on the PC: USB-MIDI packets both ways, BLE-MIDI packets both ways, the MIDI byte-stream parser (`midi_parser.c`, used by TRS in and BLE in), running status, and the router (`midi_router.c`: who goes where, SysEx hold) |
 | `test/` | Host tests for `midi_core` |
 
@@ -106,11 +115,32 @@ The jack is Type A, like the output. If gear plugged in sends nothing, it may be
 | TRS MIDI in: RX GPIO | 18 | The pin the opto's output drives; −1 turns MIDI in off |
 | TRS MIDI out: use running status | on | Leaves out repeated channel status bytes. The MIDI spec requires receivers to handle this; turn it off for one that doesn't. |
 | BLE MIDI name | HRT | What computers and phones see. 8 characters at most: it shares the advertisement with the MIDI service ID. |
+| Pairing button GPIO | 4 | −1 leaves only BOOT |
+| Pairing window, seconds | 60 | How long HRT takes new devices after a press |
+| Status LED (WS2812) GPIO | 48 | −1 for none |
 | Log every MIDI message | off | Prints each message in hex on the console, for trying a new keyboard. It slows the output down, so leave it off in use. |
 
 ## Connecting over Bluetooth
 
-HRT is a BLE MIDI peripheral: the computer or phone connects to it, not the other way round. It pairs without a code ("just works") and remembers bonds across power cycles.
+HRT is a BLE MIDI peripheral: the computer or phone connects to it, not the other way round. It pairs without a code ("just works") and remembers paired devices across power cycles, up to 8; pairing a ninth forgets the oldest.
+
+So that the neighbors can't play your keyboard, HRT only takes paired devices once something has been paired. The first device to connect to a new HRT pairs freely. After that:
+
+| To | Do this |
+|---|---|
+| Pair another device | Press the pairing button (or BOOT): HRT takes new devices for 60 s. Only one device connects at a time, so disconnect the current one first. |
+| Forget every paired device | Hold the pairing button for 5 s. HRT then takes any device again, like a new one. Forget HRT on the devices too (in their Bluetooth settings), or they will fail to reconnect. |
+| Re-pair a device that forgot HRT | Press the pairing button, then connect it again. |
+
+A device that connects without being paired is dropped after 10 s, so it can't hold the one connection. The log says so.
+
+| LED | Means |
+|---|---|
+| Fast blue blink | Pairing window open |
+| Steady blue | A device is connected |
+| Slow blue blink | Nothing paired yet: any device can connect |
+| Off | Waiting for a paired device |
+| Three red flashes | Paired devices forgotten |
 
 | Central | How |
 |---|---|

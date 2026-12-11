@@ -13,3 +13,7 @@ CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
+# Room for 8 paired devices (computer, phone, tablet, WIDI...); each keeps a
+# stored subscription or two. When full, pairing one more forgets the oldest.
+CONFIG_BT_NIMBLE_MAX_BONDS=8
+CONFIG_BT_NIMBLE_MAX_CCCDS=16

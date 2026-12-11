@@ -33,6 +33,32 @@ menu "HRT"
             fewer: it shares the 31-byte advertisement with the MIDI service
             UUID.
 
+    config HRT_PAIR_GPIO
+        int "Pairing button GPIO (-1 = BOOT only)"
+        range -1 48
+        default 4
+        help
+            A push button from this GPIO to GND (the internal pull-up is
+            used). Press it to let a new device pair; hold it 5 s to forget
+            every paired device. BOOT also opens pairing, but can't forget.
+
+    config HRT_PAIR_SECONDS
+        int "Pairing window, seconds"
+        range 10 600
+        default 60
+        help
+            How long HRT takes new devices after the pairing button is
+            pressed.
+
+    config HRT_LED_GPIO
+        int "Status LED (WS2812) GPIO (-1 = none)"
+        range -1 48
+        default 48
+        help
+            The board's RGB LED. GPIO48 on most ESP32-S3 DevKitC-1 boards and
+            clones; GPIO38 on the DevKitC-1 v1.1. Some clones need an "RGB"
+            solder jumper bridged.
+
     config HRT_LOG_MIDI
         bool "Log every MIDI message"
         default n

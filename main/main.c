@@ -17,6 +17,7 @@
 #include "sdkconfig.h"
 #include "ble_midi.h"
 #include "midi_router.h"
+#include "panel.h"
 #include "trs_midi.h"
 #include "usb_midi_host.h"
 #include "usb_midi_packet.h"
@@ -152,6 +153,7 @@ void app_main(void)
     usb_midi_enc_reset(&s_usb_enc);
 
     ESP_ERROR_CHECK(ble_midi_init(CONFIG_HRT_BLE_NAME, on_ble_midi, NULL));
+    ESP_ERROR_CHECK(panel_start());
     xTaskCreatePinnedToCore(router_task, "router", 4096, NULL, ROUTER_TASK_PRIORITY, NULL, 1);
     ESP_ERROR_CHECK(trs_midi_init(CONFIG_HRT_TRS_TX_GPIO, CONFIG_HRT_TRS_RX_GPIO, on_trs_midi, NULL));
     if (CONFIG_HRT_TRS_RX_GPIO >= 0) {

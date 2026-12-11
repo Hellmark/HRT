@@ -16,8 +16,9 @@
 
 void ble_store_config_init(void);
 
-#define NOTIFY_RETRY_TICKS 10  /* how long to wait for the stack to free a buffer */
-#define RX_PACKET_MAX      512 /* largest ATT value */
+#define NOTIFY_RETRY_TICKS 10    /* how long to wait for the stack to free a buffer */
+#define RX_PACKET_MAX      512   /* largest ATT value */
+#define AUTH_GRACE_MS      10000 /* how long a central gets to show it is bonded */
 
 static const char *TAG = "ble_midi";
 
@@ -36,6 +37,22 @@ static volatile uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE;
 static volatile bool s_subscribed;
 static volatile uint16_t s_mtu = BLE_ATT_MTU_DFLT;
 static volatile uint32_t s_session; /* bumped on every connect, disconnect and (un)subscribe */
+/* The connected central may swap MIDI: it is bonded, or it came in while
+ * HRT was open to new devices. */
+static volatile bool s_allowed;
+
+/* Pairing. Written by the NimBLE host task; the LED reads them. HRT takes
+ * new devices while the pairing window is open or while nothing is bonded;
+ * otherwise only bonded centrals get in. */
+static volatile bool s_window_open;
+static volatile bool s_has_bonds;
+static volatile int s_window_seconds; /* set by any task before posting s_open_ev */
+static bool s_events_ready;
+static uint8_t s_default_sec_lvl;
+static struct ble_npl_event s_open_ev;
+static struct ble_npl_event s_forget_ev;
+static struct ble_npl_callout s_window_timer;
+static struct ble_npl_callout s_auth_timer;
 
 /* NimBLE host task only. */
 static ble_midi_dec_t s_dec;
@@ -64,7 +81,7 @@ static int chr_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt 
     (void)conn;
     (void)attr;
     (void)arg;
-    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR && s_allowed) {
         static uint8_t pkt[RX_PACKET_MAX];
         uint16_t len = 0;
         if (ble_hs_mbuf_to_flat(ctxt->om, pkt, sizeof(pkt), &len) == 0) {
@@ -98,7 +115,7 @@ static void emit(const uint8_t *packet, int len, void *ctx)
 {
     (void)ctx;
     uint16_t conn = s_conn;
-    if (conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed) {
+    if (conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed || !s_allowed) {
         return;
     }
     for (int tries = 0; tries < NOTIFY_RETRY_TICKS; tries++) {
@@ -125,7 +142,7 @@ static bool ready(void)
         s_session_seen = session;
         ble_midi_enc_reset(&s_enc);
     }
-    if (s_conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed) {
+    if (s_conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed || !s_allowed) {
         return false;
     }
     ble_midi_enc_set_max(&s_enc, s_mtu - 3);
@@ -144,6 +161,76 @@ void ble_midi_flush(void)
 {
     if (ready()) {
         ble_midi_enc_flush(&s_enc);
+    }
+}
+
+/* ---- pairing (NimBLE host task) ------------------------------------ */
+
+static bool open_to_new(void)
+{
+    return s_window_open || !s_has_bonds;
+}
+
+/* Call whenever the window opens or closes or the bonds change. */
+static void update_security(void)
+{
+    int n = 0;
+    if (ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &n) != 0) {
+        n = 0;
+    }
+    s_has_bonds = n > 0;
+    /* Level 1 makes NimBLE turn down every pairing request. A bonded
+     * central still gets in: restoring encryption isn't pairing. */
+    ble_hs_cfg.sm_sec_lvl = open_to_new() ? s_default_sec_lvl : 1;
+}
+
+static void allow(void)
+{
+    s_allowed = true;
+    s_session++;
+    ble_npl_callout_stop(&s_auth_timer);
+}
+
+static void auth_timeout(struct ble_npl_event *ev)
+{
+    (void)ev;
+    uint16_t conn = s_conn;
+    if (conn != BLE_HS_CONN_HANDLE_NONE && !s_allowed) {
+        ESP_LOGW(TAG, "central isn't paired with HRT; press the pairing button to pair it");
+        ble_gap_terminate(conn, BLE_ERR_AUTH_FAIL);
+    }
+}
+
+static void window_close(struct ble_npl_event *ev)
+{
+    (void)ev;
+    if (s_window_open) {
+        s_window_open = false;
+        update_security();
+        ESP_LOGI(TAG, "pairing closed");
+    }
+}
+
+static void window_open(struct ble_npl_event *ev)
+{
+    (void)ev;
+    int seconds = s_window_seconds;
+    s_window_open = true;
+    update_security();
+    ble_npl_callout_reset(&s_window_timer, ble_npl_time_ms_to_ticks32((uint32_t)seconds * 1000));
+    ESP_LOGI(TAG, "pairing open for %d s%s", seconds,
+             s_conn != BLE_HS_CONN_HANDLE_NONE ? " (disconnect the current device first)" : "");
+}
+
+static void forget_all(struct ble_npl_event *ev)
+{
+    (void)ev;
+    ble_store_clear();
+    update_security();
+    ESP_LOGI(TAG, "forgot every paired device");
+    uint16_t conn = s_conn;
+    if (conn != BLE_HS_CONN_HANDLE_NONE) {
+        ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
     }
 }
 
@@ -173,9 +260,19 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
             s_conn = event->connect.conn_handle;
+            s_allowed = false;
             s_session++;
             ble_midi_dec_reset(&s_dec);
-            ESP_LOGI(TAG, "connected");
+            if (open_to_new()) {
+                allow();
+                ESP_LOGI(TAG, "connected");
+            } else {
+                ble_npl_callout_reset(&s_auth_timer, ble_npl_time_ms_to_ticks32(AUTH_GRACE_MS));
+                ESP_LOGI(TAG, "connected; waiting for it to show it is paired");
+            }
+            /* Ask for encryption: a bonded central restores it, a new one
+             * pairs (and bonds) if HRT is open to new devices. */
+            ble_gap_security_initiate(event->connect.conn_handle);
             request_fast_interval(event->connect.conn_handle);
         } else {
             advertise();
@@ -184,6 +281,8 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_DISCONNECT:
         ESP_LOGI(TAG, "disconnected (reason 0x%x)", event->disconnect.reason);
         s_conn = BLE_HS_CONN_HANDLE_NONE;
+        s_allowed = false;
+        ble_npl_callout_stop(&s_auth_timer);
         s_subscribed = false;
         s_mtu = BLE_ATT_MTU_DFLT;
         s_session++;
@@ -209,9 +308,25 @@ static int gap_event(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_ADV_COMPLETE:
         advertise();
         break;
+    case BLE_GAP_EVENT_ENC_CHANGE:
+        if (event->enc_change.status == 0 &&
+            ble_gap_conn_find(event->enc_change.conn_handle, &desc) == 0 && desc.sec_state.bonded) {
+            update_security(); /* a new bond may just have been stored */
+            if (!s_allowed) {
+                allow();
+                ESP_LOGI(TAG, "paired device recognized");
+            }
+        } else if (event->enc_change.status != 0) {
+            ESP_LOGW(TAG, "encryption failed: %d", event->enc_change.status);
+            if (!s_allowed) {
+                ble_gap_terminate(event->enc_change.conn_handle, BLE_ERR_AUTH_FAIL);
+            }
+        }
+        break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
-        /* The central lost its bond (e.g. "forget device"): forget ours too
-         * and pair again, rather than refusing it. */
+        /* The central lost its bond (e.g. "forget device") and pairs again.
+         * This only gets this far while HRT is open to new devices: forget
+         * the old bond and let it pair. */
         if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) {
             ble_store_util_delete_peer(&desc.peer_id_addr);
         }
@@ -255,7 +370,10 @@ static void on_sync(void)
 {
     ESP_ERROR_CHECK(ble_hs_util_ensure_addr(0) == 0 ? ESP_OK : ESP_FAIL);
     ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &s_own_addr_type) == 0 ? ESP_OK : ESP_FAIL);
-    ESP_LOGI(TAG, "advertising as \"%s\"", ble_svc_gap_device_name());
+    update_security();
+    ESP_LOGI(TAG, "advertising as \"%s\"; %s", ble_svc_gap_device_name(),
+             s_has_bonds ? "paired devices only (press the pairing button to add one)"
+                         : "nothing paired yet, so any device can connect");
     advertise();
 }
 
@@ -285,13 +403,21 @@ esp_err_t ble_midi_init(const char *name, ble_midi_rx_cb_t rx, void *rx_arg)
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
     ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
-    /* "Just works" pairing with bonding, for the centrals that want it
-     * (Windows, some Android); others connect without pairing. */
+    /* "Just works" pairing with bonding. HRT asks every central to pair,
+     * so it can tell later which ones it knows. */
     ble_hs_cfg.sm_io_cap = BLE_SM_IO_CAP_NO_IO;
     ble_hs_cfg.sm_bonding = 1;
     ble_hs_cfg.sm_sc = 1;
     ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
     ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    s_default_sec_lvl = ble_hs_cfg.sm_sec_lvl;
+
+    struct ble_npl_eventq *q = nimble_port_get_dflt_eventq();
+    ble_npl_event_init(&s_open_ev, window_open, NULL);
+    ble_npl_event_init(&s_forget_ev, forget_all, NULL);
+    ble_npl_callout_init(&s_window_timer, q, window_close, NULL);
+    ble_npl_callout_init(&s_auth_timer, q, auth_timeout, NULL);
+    s_events_ready = true;
 
     ble_svc_gap_init();
     ble_svc_gatt_init();
@@ -304,4 +430,28 @@ esp_err_t ble_midi_init(const char *name, ble_midi_rx_cb_t rx, void *rx_arg)
     ble_store_config_init();
     nimble_port_freertos_init(host_task);
     return ESP_OK;
+}
+
+void ble_midi_open_pairing(int seconds)
+{
+    if (s_events_ready) {
+        s_window_seconds = seconds;
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_open_ev);
+    }
+}
+
+void ble_midi_forget_all(void)
+{
+    if (s_events_ready) {
+        ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &s_forget_ev);
+    }
+}
+
+ble_midi_status_t ble_midi_status(void)
+{
+    return (ble_midi_status_t){
+        .pairing = s_window_open,
+        .connected = s_conn != BLE_HS_CONN_HANDLE_NONE && s_allowed,
+        .bonded = s_has_bonds,
+    };
 }
