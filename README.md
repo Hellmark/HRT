@@ -17,7 +17,7 @@ Nothing goes back out where it came in, so HRT can't make a MIDI loop by itself;
 | Part | State |
 |---|---|
 | USB MIDI host (keyboard in and out) | Written, builds. Not yet tried on hardware. |
-| TRS MIDI out (Type A) | Written, builds; GPIO17, running status. Not yet tried on hardware. |
+| TRS MIDI out (Type A or B) | Written, builds; GPIO17 and GPIO16, running status. Not yet tried on hardware. |
 | BLE MIDI in and out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
 | TRS MIDI in (H11L1 opto) | Written, builds; GPIO18. Not yet tried on hardware. |
 | Pairing button (GPIO4 + BOOT) and status LED | Written, builds. Not yet tried on hardware. |
@@ -52,11 +52,13 @@ GPIO35–37 belong to the octal PSRAM on N16R8 boards, so don't use them.
 
 | From | Through | To |
 |---|---|---|
-| GPIO17 (UART1 TX) | 10 Ω | MIDI pin 5, TRS **tip** |
-| 3.3 V | 33 Ω | MIDI pin 4, TRS **ring** |
-| GND | | MIDI pin 2, TRS **sleeve** |
+| GPIO17 | 22 Ω | TRS **tip** |
+| GPIO16 | 22 Ω | TRS **ring** |
+| GND | | TRS **sleeve** (MIDI pin 2) |
 
-That is TRS Type A, the MIDI Association standard. Some gear (older Arturia and Novation) uses Type B, which swaps tip and ring.
+TRS Type A, the MIDI Association standard, has the data (MIDI pin 5) on the tip and the current source (pin 4) on the ring. Some gear (older Arturia and Novation) uses Type B, which swaps them. With both tip and ring on GPIOs, the firmware sends the data on one and holds the other high, so the **jack type is a setting** (Type A by default) rather than wiring. The two 22 Ω resistors add up to the 43 Ω the MIDI spec asks for at 3.3 V.
+
+The simple wiring also works, for Type A only: GPIO17 through 10 Ω to the tip, 3.3 V through 33 Ω to the ring, and the ring GPIO set to −1.
 
 ### TRS MIDI in
 
@@ -66,22 +68,22 @@ MIDI in is optically isolated, as the MIDI spec requires, so the sending gear an
 |---|---|
 | H11L1 optocoupler (6-pin DIP) | Fast enough for MIDI and happy at 3.3 V. A 6N138 needs extra parts at 3.3 V; a 4N35 is too slow. |
 | 220 Ω resistor | Sets the LED current |
-| 1N4148 diode | Protects the LED if the jack is wired backwards |
+| 4 × BAT85 Schottky diode | A bridge in front of the LED, so Type A and Type B both work with no setting. 1N4148s work too, with less margin for gear whose MIDI out runs on 3.3 V. |
 | 1 kΩ resistor | Pull-up on the opto's output |
 | 100 nF capacitor | Across the opto's supply |
 | Second 3.5 mm TRS jack | The MIDI in jack |
 
 | From | Through | To |
 |---|---|---|
-| TRS **ring** (MIDI pin 4) | 220 Ω | H11L1 pin 1 (LED anode) |
-| TRS **tip** (MIDI pin 5) | | H11L1 pin 2 (LED cathode) |
-| H11L1 pin 2 | 1N4148, band toward pin 1 | H11L1 pin 1 |
+| TRS **tip** and **ring** | Diode bridge (the two AC corners) | |
+| Bridge **+** corner (the two bands) | 220 Ω | H11L1 pin 1 (LED anode) |
+| Bridge **−** corner (the two plain ends) | | H11L1 pin 2 (LED cathode) |
 | TRS **sleeve** | | Not connected |
 | 3.3 V | | H11L1 pin 6 (VCC), with 100 nF to GND |
 | GND | | H11L1 pin 5 |
 | H11L1 pin 4 (output) | 1 kΩ up to 3.3 V | GPIO18 (UART1 RX) |
 
-The jack is Type A, like the output. If gear plugged in sends nothing, it may be Type B: swap tip and ring, or use a Type A–B adapter cable. A backwards jack does no harm; it just stays silent.
+Whichever way the current arrives, the bridge steers it through the LED the right way, so MIDI in takes Type A and Type B alike. Wired without the bridge (ring through 220 Ω to pin 1, tip to pin 2, a 1N4148 reversed across the LED), it takes Type A only, and Type B gear stays silent but comes to no harm.
 
 ### Pairing button and LED
 
@@ -111,7 +113,9 @@ The button needs no resistor: HRT turns on the pin's internal pull-up. BOOT does
 
 | Setting | Default | What it does |
 |---|---|---|
-| TRS MIDI out: TX GPIO | 17 | The pin that drives the jack's tip |
+| TRS MIDI out: tip GPIO | 17 | The pin wired to the out jack's tip |
+| TRS MIDI out: ring GPIO | 16 | The pin wired to the out jack's ring; −1 for the simple wiring (ring on 3.3 V) |
+| TRS MIDI out: jack type | Type A | Type B swaps tip and ring, for gear that uses it. Needs the ring GPIO. |
 | TRS MIDI in: RX GPIO | 18 | The pin the opto's output drives; −1 turns MIDI in off |
 | TRS MIDI out: use running status | on | Leaves out repeated channel status bytes. The MIDI spec requires receivers to handle this; turn it off for one that doesn't. |
 | BLE MIDI name | HRT | What computers and phones see. 8 characters at most: it shares the advertisement with the MIDI service ID. |

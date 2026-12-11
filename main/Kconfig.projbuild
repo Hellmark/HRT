@@ -1,12 +1,38 @@
 menu "HRT"
 
-    config HRT_TRS_TX_GPIO
-        int "TRS MIDI out: TX GPIO"
+    config HRT_TRS_TIP_GPIO
+        int "TRS MIDI out: tip GPIO"
         range 0 48
         default 17
         help
-            GPIO that drives the TRS jack's tip (MIDI pin 5) through 10 ohms.
-            On N16R8 boards GPIO35-37 belong to the PSRAM; don't use them.
+            GPIO wired to the out jack's tip through 22 ohms (or 10 ohms in
+            the simple wiring, see the ring GPIO). On N16R8 boards GPIO35-37
+            belong to the PSRAM; don't use them.
+
+    config HRT_TRS_RING_GPIO
+        int "TRS MIDI out: ring GPIO (-1 = ring on 3.3V)"
+        range -1 48
+        default 16
+        help
+            GPIO wired to the out jack's ring through 22 ohms. With both tip
+            and ring on GPIOs, the firmware picks which one carries the data
+            and which is held high, so the jack can be Type A or Type B.
+            -1 is for the simple wiring: ring to 3.3V through 33 ohms, tip
+            through 10 ohms, Type A only.
+
+    choice HRT_TRS_OUT_TYPE
+        prompt "TRS MIDI out: jack type"
+        default HRT_TRS_OUT_TYPE_A
+        help
+            Type A (tip = MIDI pin 5, ring = pin 4) is the MIDI Association
+            standard. Type B swaps tip and ring; older Arturia and Novation
+            gear uses it. Type B needs the ring GPIO.
+
+        config HRT_TRS_OUT_TYPE_A
+            bool "Type A"
+        config HRT_TRS_OUT_TYPE_B
+            bool "Type B"
+    endchoice
 
     config HRT_TRS_RX_GPIO
         int "TRS MIDI in: RX GPIO (-1 = off)"
@@ -14,7 +40,8 @@ menu "HRT"
         default 18
         help
             GPIO that reads the H11L1 opto's output (pin 4, pulled up to 3.3V
-            through 1k). -1 leaves MIDI in off. On N16R8 boards GPIO35-37
+            through 1k). -1 leaves MIDI in off. MIDI in needs no Type A/B
+            setting: a diode bridge in front of the opto takes either. On N16R8 boards GPIO35-37
             belong to the PSRAM; don't use them.
 
     config HRT_TRS_RUNNING_STATUS

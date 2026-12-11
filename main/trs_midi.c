@@ -90,8 +90,30 @@ static void rx_task(void *arg)
     }
 }
 
-esp_err_t trs_midi_init(int tx_gpio, int rx_gpio, trs_midi_rx_cb_t rx, void *rx_arg)
+esp_err_t trs_midi_init(int tip_gpio, int ring_gpio, bool type_b, int rx_gpio,
+                        trs_midi_rx_cb_t rx, void *rx_arg)
 {
+    if (type_b && ring_gpio < 0) {
+        ESP_LOGE(TAG, "Type B MIDI out needs the ring on a GPIO");
+        return ESP_ERR_INVALID_ARG;
+    }
+    /* The current source (MIDI pin 4) is held high; the data line (pin 5)
+     * idles high too, so no current flows until a start bit pulls it low. */
+    int tx_gpio = type_b ? ring_gpio : tip_gpio;
+    int high_gpio = type_b ? tip_gpio : ring_gpio;
+    if (high_gpio >= 0) {
+        esp_err_t e = gpio_reset_pin(high_gpio);
+        if (e == ESP_OK) {
+            e = gpio_set_direction(high_gpio, GPIO_MODE_OUTPUT);
+        }
+        if (e == ESP_OK) {
+            e = gpio_set_level(high_gpio, 1);
+        }
+        if (e != ESP_OK) {
+            return e;
+        }
+    }
+
     const uart_config_t cfg = {
         .baud_rate = MIDI_BAUD,
         .data_bits = UART_DATA_8_BITS,

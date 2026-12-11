@@ -22,6 +22,15 @@
 #include "usb_midi_host.h"
 #include "usb_midi_packet.h"
 
+#if CONFIG_HRT_TRS_OUT_TYPE_B
+#define TRS_OUT_TYPE_B true
+#if CONFIG_HRT_TRS_RING_GPIO < 0
+#error "Type B MIDI out needs the ring on a GPIO (HRT menu: TRS MIDI out: ring GPIO)"
+#endif
+#else
+#define TRS_OUT_TYPE_B false
+#endif
+
 #define MIDI_QUEUE_LEN       256
 #define ROUTER_TASK_PRIORITY 7
 #define ROUTER_TICK_MS       100
@@ -155,11 +164,14 @@ void app_main(void)
     ESP_ERROR_CHECK(ble_midi_init(CONFIG_HRT_BLE_NAME, on_ble_midi, NULL));
     ESP_ERROR_CHECK(panel_start());
     xTaskCreatePinnedToCore(router_task, "router", 4096, NULL, ROUTER_TASK_PRIORITY, NULL, 1);
-    ESP_ERROR_CHECK(trs_midi_init(CONFIG_HRT_TRS_TX_GPIO, CONFIG_HRT_TRS_RX_GPIO, on_trs_midi, NULL));
+    ESP_ERROR_CHECK(trs_midi_init(CONFIG_HRT_TRS_TIP_GPIO, CONFIG_HRT_TRS_RING_GPIO, TRS_OUT_TYPE_B,
+                                  CONFIG_HRT_TRS_RX_GPIO, on_trs_midi, NULL));
+    ESP_LOGI(TAG, "TRS MIDI out: Type %s, tip GPIO%d, ring %s", TRS_OUT_TYPE_B ? "B" : "A",
+             CONFIG_HRT_TRS_TIP_GPIO, CONFIG_HRT_TRS_RING_GPIO >= 0 ? "on a GPIO" : "on 3.3V");
     if (CONFIG_HRT_TRS_RX_GPIO >= 0) {
-        ESP_LOGI(TAG, "TRS MIDI out on GPIO%d, in on GPIO%d", CONFIG_HRT_TRS_TX_GPIO, CONFIG_HRT_TRS_RX_GPIO);
+        ESP_LOGI(TAG, "TRS MIDI in: GPIO%d", CONFIG_HRT_TRS_RX_GPIO);
     } else {
-        ESP_LOGI(TAG, "TRS MIDI out on GPIO%d, MIDI in off", CONFIG_HRT_TRS_TX_GPIO);
+        ESP_LOGI(TAG, "TRS MIDI in: off");
     }
     ESP_ERROR_CHECK(usb_midi_host_start(on_usb_midi, NULL));
 }
