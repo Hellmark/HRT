@@ -5,3 +5,11 @@ CONFIG_ESP_CONSOLE_UART_DEFAULT=y
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
 # Keyboards with a built-in hub (keys + pads as separate devices) need this.
 CONFIG_USB_HOST_HUBS_SUPPORTED=y
+# N16R8 boards: 16 MB flash; one big app partition (Bluetooth makes the app bigger).
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# BLE MIDI peripheral on NimBLE, one central at a time, bonds kept in NVS.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_NVS_PERSIST=y

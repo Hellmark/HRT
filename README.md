@@ -8,7 +8,7 @@
 |---|---|
 | USB MIDI host (keyboard in) | Written, builds. Not yet tried on hardware. |
 | TRS MIDI out (Type A) | Written, builds; GPIO17, running status. Not yet tried on hardware. |
-| BLE MIDI out (peripheral) | Planned |
+| BLE MIDI out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
 
 ## Hardware
 
@@ -45,8 +45,8 @@ That is TRS Type A, the MIDI Association standard. Some gear (older Arturia and 
 
 | Path | What it is |
 |---|---|
-| `main/` | The app: `usb_midi_host.c` (USB host class driver), `trs_out.c` (UART MIDI out), `main.c` (queue and router task) |
-| `components/midi_core/` | Plain C with no ESP-IDF dependency (USB-MIDI packet decoding, running status), tested on the PC |
+| `main/` | The app: `usb_midi_host.c` (USB host class driver), `trs_out.c` (UART MIDI out), `ble_midi.c` (NimBLE peripheral), `main.c` (queue and router task) |
+| `components/midi_core/` | Plain C with no ESP-IDF dependency (USB-MIDI packet decoding, running status, BLE-MIDI packet building), tested on the PC |
 | `test/` | Host tests for `midi_core` |
 
 ## Building
@@ -62,6 +62,21 @@ That is TRS Type A, the MIDI Association standard. Some gear (older Arturia and 
 |---|---|---|
 | TRS MIDI out: TX GPIO | 17 | The pin that drives the jack's tip |
 | TRS MIDI out: use running status | on | Leaves out repeated channel status bytes. The MIDI spec requires receivers to handle this; turn it off for one that doesn't. |
+| BLE MIDI name | HRT | What computers and phones see. 8 characters at most: it shares the advertisement with the MIDI service ID. |
 | Log every MIDI message | off | Prints each message in hex on the console, for trying a new keyboard. It slows the output down, so leave it off in use. |
+
+## Connecting over Bluetooth
+
+HRT is a BLE MIDI peripheral: the computer or phone connects to it, not the other way round. It pairs without a code ("just works") and remembers bonds across power cycles.
+
+| Central | How |
+|---|---|
+| macOS | Audio MIDI Setup → Window → Show MIDI Studio → Bluetooth (the Bluetooth icon) → Connect next to HRT |
+| iOS / iPadOS | From a MIDI app's Bluetooth MIDI page (GarageBand: settings → Advanced → Bluetooth MIDI Devices). The system Bluetooth settings don't list MIDI devices. |
+| Android | A MIDI app that scans for BLE MIDI (e.g. MIDI BLE Connect), then any app sees it |
+| Windows 11 | Windows MIDI Services sees paired BLE MIDI devices; pair HRT in Settings → Bluetooth first |
+| Synth with a BLE MIDI central (WIDI, etc.) | Usually connects to the first BLE MIDI device it finds |
+
+Only MIDI from the keyboard goes out over Bluetooth; anything the central sends to HRT is ignored for now.
 
 Once HRT is running as a USB host, the native port no longer shows up as a serial device. On a board with a COM port that doesn't matter; on one without, hold BOOT while resetting to flash.

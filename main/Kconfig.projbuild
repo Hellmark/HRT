@@ -16,6 +16,14 @@ menu "HRT"
             Every MIDI receiver should understand this (the spec requires it);
             turn it off only for one that doesn't.
 
+    config HRT_BLE_NAME
+        string "BLE MIDI name"
+        default "HRT"
+        help
+            The name computers and phones see. Keep it to 8 characters or
+            fewer: it shares the 31-byte advertisement with the MIDI service
+            UUID.
+
     config HRT_LOG_MIDI
         bool "Log every MIDI message"
         default n

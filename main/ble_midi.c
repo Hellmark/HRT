@@ -1,0 +1,282 @@
+#include "ble_midi.h"
+
+#include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "nimble/nimble_port.h"
+#include "nimble/nimble_port_freertos.h"
+#include "host/ble_hs.h"
+#include "host/util/util.h"
+#include "services/gap/ble_svc_gap.h"
+#include "services/gatt/ble_svc_gatt.h"
+#include "ble_midi_enc.h"
+
+void ble_store_config_init(void);
+
+#define NOTIFY_RETRY_TICKS 10 /* how long to wait for the stack to free a buffer */
+
+static const char *TAG = "ble_midi";
+
+/* 03B80E5A-EDE8-4B33-A751-6CE34EC4C700, bytes reversed */
+static const ble_uuid128_t s_svc_uuid = BLE_UUID128_INIT(
+    0x00, 0xC7, 0xC4, 0x4E, 0xE3, 0x6C, 0x51, 0xA7, 0x33, 0x4B, 0xE8, 0xED, 0x5A, 0x0E, 0xB8, 0x03);
+/* 7772E5DB-3868-4112-A1A9-B2669D106BF3, bytes reversed */
+static const ble_uuid128_t s_chr_uuid = BLE_UUID128_INIT(
+    0xF3, 0x6B, 0x10, 0x9D, 0x66, 0xB2, 0xA9, 0xA1, 0x12, 0x41, 0x68, 0x38, 0xDB, 0xE5, 0x72, 0x77);
+
+static uint8_t s_own_addr_type;
+static uint16_t s_val_handle;
+
+/* Written by the NimBLE host task, read by the router task. */
+static volatile uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE;
+static volatile bool s_subscribed;
+static volatile uint16_t s_mtu = BLE_ATT_MTU_DFLT;
+static volatile uint32_t s_session; /* bumped on every connect, disconnect and (un)subscribe */
+
+/* Router task only. */
+static ble_midi_enc_t s_enc;
+static uint32_t s_session_seen;
+static uint32_t s_dropped;
+
+static void advertise(void);
+
+/* ---- GATT ---------------------------------------------------------- */
+
+static int chr_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
+{
+    (void)conn;
+    (void)attr;
+    (void)arg;
+    /* Reads return an empty value, as the BLE-MIDI spec asks. Incoming MIDI
+     * (writes) is accepted and, for now, ignored: HRT only sends. */
+    (void)ctxt;
+    return 0;
+}
+
+static const struct ble_gatt_svc_def s_svcs[] = {
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = &s_svc_uuid.u,
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = &s_chr_uuid.u,
+                .access_cb = chr_access,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &s_val_handle,
+            },
+            {0},
+        },
+    },
+    {0},
+};
+
+/* ---- sending ------------------------------------------------------- */
+
+static void emit(const uint8_t *packet, int len, void *ctx)
+{
+    (void)ctx;
+    uint16_t conn = s_conn;
+    if (conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed) {
+        return;
+    }
+    for (int tries = 0; tries < NOTIFY_RETRY_TICKS; tries++) {
+        struct os_mbuf *om = ble_hs_mbuf_from_flat(packet, (uint16_t)len);
+        if (om) {
+            int rc = ble_gatts_notify_custom(conn, s_val_handle, om); /* consumes om */
+            if (rc == 0) {
+                return;
+            }
+            if (rc != BLE_HS_ENOMEM) {
+                break;
+            }
+        }
+        vTaskDelay(1); /* stack out of buffers: let it send some */
+    }
+    s_dropped++;
+    ESP_LOGW(TAG, "packet dropped (%lu so far)", (unsigned long)s_dropped);
+}
+
+static bool ready(void)
+{
+    uint32_t session = s_session;
+    if (session != s_session_seen) {
+        s_session_seen = session;
+        ble_midi_enc_reset(&s_enc);
+    }
+    if (s_conn == BLE_HS_CONN_HANDLE_NONE || !s_subscribed) {
+        return false;
+    }
+    ble_midi_enc_set_max(&s_enc, s_mtu - 3);
+    return true;
+}
+
+void ble_midi_send(const uint8_t *bytes, int len)
+{
+    if (ready()) {
+        uint32_t ms = (uint32_t)(esp_timer_get_time() / 1000);
+        ble_midi_enc_add(&s_enc, ms, bytes, len);
+    }
+}
+
+void ble_midi_flush(void)
+{
+    if (ready()) {
+        ble_midi_enc_flush(&s_enc);
+    }
+}
+
+/* ---- GAP ----------------------------------------------------------- */
+
+static void request_fast_interval(uint16_t conn)
+{
+    /* 7.5-15 ms keeps latency down; the central picks what it allows. */
+    const struct ble_gap_upd_params params = {
+        .itvl_min = 6,
+        .itvl_max = 12,
+        .latency = 0,
+        .supervision_timeout = 200,
+    };
+    int rc = ble_gap_update_params(conn, &params);
+    if (rc != 0) {
+        ESP_LOGW(TAG, "connection interval request failed: %d", rc);
+    }
+}
+
+static int gap_event(struct ble_gap_event *event, void *arg)
+{
+    (void)arg;
+    struct ble_gap_conn_desc desc;
+
+    switch (event->type) {
+    case BLE_GAP_EVENT_CONNECT:
+        if (event->connect.status == 0) {
+            s_conn = event->connect.conn_handle;
+            s_session++;
+            ESP_LOGI(TAG, "connected");
+            request_fast_interval(event->connect.conn_handle);
+        } else {
+            advertise();
+        }
+        break;
+    case BLE_GAP_EVENT_DISCONNECT:
+        ESP_LOGI(TAG, "disconnected (reason 0x%x)", event->disconnect.reason);
+        s_conn = BLE_HS_CONN_HANDLE_NONE;
+        s_subscribed = false;
+        s_mtu = BLE_ATT_MTU_DFLT;
+        s_session++;
+        advertise();
+        break;
+    case BLE_GAP_EVENT_CONN_UPDATE:
+        if (ble_gap_conn_find(event->conn_update.conn_handle, &desc) == 0) {
+            ESP_LOGI(TAG, "connection interval %.2f ms", desc.conn_itvl * 1.25);
+        }
+        break;
+    case BLE_GAP_EVENT_SUBSCRIBE:
+        if (event->subscribe.attr_handle == s_val_handle) {
+            s_subscribed = event->subscribe.cur_notify;
+            s_session++;
+            ESP_LOGI(TAG, "%s", s_subscribed ? "listening for MIDI" : "stopped listening");
+        }
+        break;
+    case BLE_GAP_EVENT_MTU:
+        s_mtu = event->mtu.value;
+        ESP_LOGI(TAG, "MTU %d", event->mtu.value);
+        break;
+    case BLE_GAP_EVENT_ADV_COMPLETE:
+        advertise();
+        break;
+    case BLE_GAP_EVENT_REPEAT_PAIRING:
+        /* The central lost its bond (e.g. "forget device"): forget ours too
+         * and pair again, rather than refusing it. */
+        if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) == 0) {
+            ble_store_util_delete_peer(&desc.peer_id_addr);
+        }
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    default:
+        break;
+    }
+    return 0;
+}
+
+static void advertise(void)
+{
+    /* Flags (3 bytes) + the 128-bit service UUID (18) + the name: the UUID
+     * must be in the advertisement itself, since MIDI apps scan for it. */
+    struct ble_hs_adv_fields fields = {0};
+    const char *name = ble_svc_gap_device_name();
+    fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
+    fields.uuids128 = &s_svc_uuid;
+    fields.num_uuids128 = 1;
+    fields.uuids128_is_complete = 1;
+    fields.name = (const uint8_t *)name;
+    fields.name_len = (uint8_t)strlen(name);
+    fields.name_is_complete = 1;
+
+    int rc = ble_gap_adv_set_fields(&fields);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "advertising data rejected: %d (name too long?)", rc);
+        return;
+    }
+    struct ble_gap_adv_params params = {
+        .conn_mode = BLE_GAP_CONN_MODE_UND,
+        .disc_mode = BLE_GAP_DISC_MODE_GEN,
+    };
+    rc = ble_gap_adv_start(s_own_addr_type, NULL, BLE_HS_FOREVER, &params, gap_event, NULL);
+    if (rc != 0 && rc != BLE_HS_EALREADY) {
+        ESP_LOGE(TAG, "could not advertise: %d", rc);
+    }
+}
+
+static void on_sync(void)
+{
+    ESP_ERROR_CHECK(ble_hs_util_ensure_addr(0) == 0 ? ESP_OK : ESP_FAIL);
+    ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &s_own_addr_type) == 0 ? ESP_OK : ESP_FAIL);
+    ESP_LOGI(TAG, "advertising as \"%s\"", ble_svc_gap_device_name());
+    advertise();
+}
+
+static void on_reset(int reason)
+{
+    ESP_LOGW(TAG, "Bluetooth stack reset (reason %d)", reason);
+}
+
+static void host_task(void *arg)
+{
+    (void)arg;
+    nimble_port_run();
+    nimble_port_freertos_deinit();
+}
+
+esp_err_t ble_midi_init(const char *name)
+{
+    ble_midi_enc_init(&s_enc, emit, NULL);
+
+    esp_err_t err = nimble_port_init();
+    if (err != ESP_OK) {
+        return err;
+    }
+    ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+    /* "Just works" pairing with bonding, for the centrals that want it
+     * (Windows, some Android); others connect without pairing. */
+    ble_hs_cfg.sm_io_cap = BLE_SM_IO_CAP_NO_IO;
+    ble_hs_cfg.sm_bonding = 1;
+    ble_hs_cfg.sm_sc = 1;
+    ble_hs_cfg.sm_our_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+    ble_hs_cfg.sm_their_key_dist = BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID;
+
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    if (ble_gatts_count_cfg(s_svcs) != 0 || ble_gatts_add_svcs(s_svcs) != 0) {
+        return ESP_FAIL;
+    }
+    if (ble_svc_gap_device_name_set(name) != 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    ble_store_config_init();
+    nimble_port_freertos_init(host_task);
+    return ESP_OK;
+}
