@@ -47,3 +47,7 @@ Started a 3D-printed case for the carrier board in SolidCraft (`hardware/case/`)
 ## 2026-12-11 (case closure)
 
 The case now closes with four screws instead of five. The screws at the board's back corners (H1 and H2) go up through the base and the board into pillars in the lid, so they clamp the board and close the case at once. The middle hole still holds the board, and one screw at the front right holds the lid's front. The nut traps under the standoffs are gone: they were wider than the standoffs and cut through their roots, so the standoffs would have snapped off easily. Every screw now goes in from below with a countersunk head, and the middle one takes its nut on top of the board. The back standoffs are blocks joined to the walls, the middle one is 8 mm across with a rounded root, and the strip on the right is 2 mm narrower.
+
+## 2026-12-11 (case button)
+
+The case has a pairing button: a printed plunger that presses SW1 through the lid. Its 6 mm cap comes up through a hole in the top, an 8 mm flange under the ceiling keeps it from falling out, and a 4 mm stem reaches down to the switch, on which the plunger rests. The flange slides in a 4 mm guide hanging from the ceiling, so the long stem stays upright. It is sized for a 5 mm tall tact switch, with the cap 1.7 mm above the lid; on a 4.3 mm switch the cap stands 1.0 mm out, and `sw_h` sets the height for anything taller. The plunger is a third body in the design with its own STL, and the lid STL, the STEP and the pictures are exported again. The base is unchanged.

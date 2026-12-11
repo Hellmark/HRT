@@ -1,6 +1,6 @@
 # HRT case
 
-A two-part 3D-printed case for the [carrier board](../README.md), held together by four screws from below. The two at the board's back corners (H1 and H2) do two jobs: they go up through the base, the board and into pillars in the lid, so they clamp the board and close the case. The middle hole (H3) holds the board down, and one more screw at the front right holds the front of the lid. A tongue and groove lines the halves up. Outside size: 60.6 × 74.6 × 29.6 mm.
+A 3D-printed case in two halves and a button for the [carrier board](../README.md), held together by four screws from below. The two at the board's back corners (H1 and H2) do two jobs: they go up through the base, the board and into pillars in the lid, so they clamp the board and close the case. The middle hole (H3) holds the board down, and one more screw at the front right holds the front of the lid. A tongue and groove lines the halves up. Outside size: 60.6 × 74.6 × 29.6 mm, and 31.6 mm to the top of the button.
 
 ![The closed case](case.png)
 
@@ -8,15 +8,25 @@ A two-part 3D-printed case for the [carrier board](../README.md), held together 
 |---|---|
 | ![The base](case_base.png) | ![The lid from below](case_lid.png) |
 
-**First draft, not printed yet.** The pairing button and the status LED are still inside the case (see "Not in yet").
+**First draft, not printed yet.** The status LED is still inside the case (see "Not in yet").
+
+## Pairing button
+
+A printed plunger presses SW1 through the lid. Its 6 mm cap comes up through a hole in the top, an 8 mm flange under the lid's ceiling stops it falling out, and a 4 mm stem reaches down to the switch. The flange rides in a short guide under the ceiling, so the long stem can't tip. Nothing holds the plunger up, so it rests on the switch:
+
+| SW1's height | Cap above the lid |
+|---|---|
+| 5 mm (designed for) | 1.7 mm |
+| 4.3 mm | 1.0 mm |
+| Over 5.3 mm | Switch held down: set `sw_h` to the switch's height and export again |
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `HRT_case.sc` | The SolidCraft design. Every size is a parameter (table below). |
-| `HRT_case.step` | Both halves, for other CAD programs |
-| `HRT_case_base.stl`, `HRT_case_lid.stl` | For printing |
+| `HRT_case.step` | Both halves and the button, for other CAD programs |
+| `HRT_case_base.stl`, `HRT_case_lid.stl`, `HRT_case_button.stl` | For printing |
 
 ## Printing
 
@@ -24,6 +34,7 @@ A two-part 3D-printed case for the [carrier board](../README.md), held together 
 |---|---|
 | Base | As it comes, floor on the bed |
 | Lid | Upside down, top on the bed. The USB window is a 23 mm bridge. |
+| Button | Upside down, cap on the bed. The flange overhangs the cap by 1 mm. |
 
 Neither part needs supports.
 
@@ -33,7 +44,8 @@ Neither part needs supports.
 |---|---|---|
 | 1 | Run a steel M3 screw into the H2 pillar in the lid (back right, next to the antenna) once and take it out again, to cut the thread for the nylon screw | |
 | 2 | Put the carrier board in the base. Screw the middle hole (H3) from below, nut on top of the board, before the dev board goes in. | 1 × M3 × 12 countersunk, 1 × M3 nut |
-| 3 | Plug in the dev board, put the lid on, and screw it on from below: the two back corners through the board into the lid's pillars, and the front right corner | 3 × M3 × 20 countersunk, self-tapping into the plastic; **nylon** at the back right (H2) |
+| 3 | Drop the button into its hole from inside the lid, stem first through the guide |  |
+| 4 | Plug in the dev board, put the lid on, and screw it on from below: the two back corners through the board into the lid's pillars, and the front right corner | 3 × M3 × 20 countersunk, self-tapping into the plastic; **nylon** at the back right (H2) |
 
 The H2 pillar is 5.4 mm wide, thinner than the others, to clear the antenna.
 
@@ -48,6 +60,7 @@ These sizes are estimates from the board drawing, not measured on the real parts
 | The USB plug bodies | One 23 × 7 mm window for both plugs | `usb_w`, `usb_h` |
 | Room under the board | 5 mm for solder joints and trimmed leads | `under` |
 | Room over the board | 19 mm from the board's top to the lid's ceiling | `top_gap` |
+| SW1's height | 5 mm from the board to the top of the plunger (common 6 mm tact switches are 4.3 or 5 mm) | `sw_h` |
 
 ## Parameters
 
@@ -58,10 +71,16 @@ These sizes are estimates from the board drawing, not measured on the real parts
 | `wall`, `floor_t`, `top_t` | 2 mm | Wall, floor and top thickness |
 | `ext_r` | 6 mm | Extra room on the right for the front lid screw |
 | `lip_h`, `fit` | 1.5, 0.15 mm | Tongue height and its gap in the groove |
+| `btn_x`, `btn_y` | 6.75, 52.75 mm | SW1's center |
+| `sw_h`, `sw_gap` | 5, 0.3 mm | SW1's height, and the slack left above it for a switch a little taller |
+| `btn_d`, `btn_out` | 6, 2 mm | The cap's diameter, and how far it would stand out of the lid with the flange against the ceiling |
+| `fl_d`, `fl_t` | 8, 2 mm | The flange's diameter and thickness |
+| `stem_d` | 4 mm | The stem's diameter |
+| `guide_l` | 4 mm | How far the guide hangs below the ceiling |
+| `btn_clr` | 0.2 mm | Gap around the cap and the flange |
 
 ## Not in yet
 
 | What | Why it matters |
 |---|---|
-| Pairing button | SW1 and BOOT are both inside. The board's J3 header is there for a panel button in the lid. |
 | Status LED | The RGB LED is on the dev board, under the lid: needs a hole or a light pipe. |
