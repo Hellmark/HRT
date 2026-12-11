@@ -2,6 +2,7 @@
  *
  *   USB keyboard -> TRS out, BLE out
  *   BLE in       -> TRS out, USB keyboard
+ *   TRS in       -> BLE out, USB keyboard
  *
  * Each source only puts its messages on one queue; the router task takes
  * them off and hands them to the outputs (see midi_router.h), so a busy
@@ -16,7 +17,7 @@
 #include "sdkconfig.h"
 #include "ble_midi.h"
 #include "midi_router.h"
-#include "trs_out.h"
+#include "trs_midi.h"
 #include "usb_midi_host.h"
 #include "usb_midi_packet.h"
 
@@ -62,12 +63,18 @@ static void on_ble_midi(const uint8_t *bytes, int len, void *arg)
     enqueue(MIDI_SRC_BLE, bytes, len);
 }
 
+static void on_trs_midi(const uint8_t *bytes, int len, void *arg)
+{
+    (void)arg;
+    enqueue(MIDI_SRC_TRS, bytes, len);
+}
+
 static void send_out(midi_out_t out, const uint8_t *bytes, int len, void *ctx)
 {
     (void)ctx;
     switch (out) {
     case MIDI_OUT_TRS:
-        trs_out_send(bytes, len);
+        trs_midi_send(bytes, len);
         break;
     case MIDI_OUT_BLE:
         ble_midi_send(bytes, len);
@@ -144,9 +151,13 @@ void app_main(void)
     midi_router_init(&s_router, send_out, NULL);
     usb_midi_enc_reset(&s_usb_enc);
 
-    ESP_ERROR_CHECK(trs_out_init(CONFIG_HRT_TRS_TX_GPIO));
-    ESP_LOGI(TAG, "TRS MIDI out on GPIO%d", CONFIG_HRT_TRS_TX_GPIO);
     ESP_ERROR_CHECK(ble_midi_init(CONFIG_HRT_BLE_NAME, on_ble_midi, NULL));
     xTaskCreatePinnedToCore(router_task, "router", 4096, NULL, ROUTER_TASK_PRIORITY, NULL, 1);
+    ESP_ERROR_CHECK(trs_midi_init(CONFIG_HRT_TRS_TX_GPIO, CONFIG_HRT_TRS_RX_GPIO, on_trs_midi, NULL));
+    if (CONFIG_HRT_TRS_RX_GPIO >= 0) {
+        ESP_LOGI(TAG, "TRS MIDI out on GPIO%d, in on GPIO%d", CONFIG_HRT_TRS_TX_GPIO, CONFIG_HRT_TRS_RX_GPIO);
+    } else {
+        ESP_LOGI(TAG, "TRS MIDI out on GPIO%d, MIDI in off", CONFIG_HRT_TRS_TX_GPIO);
+    }
     ESP_ERROR_CHECK(usb_midi_host_start(on_usb_midi, NULL));
 }

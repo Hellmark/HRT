@@ -8,6 +8,15 @@ menu "HRT"
             GPIO that drives the TRS jack's tip (MIDI pin 5) through 10 ohms.
             On N16R8 boards GPIO35-37 belong to the PSRAM; don't use them.
 
+    config HRT_TRS_RX_GPIO
+        int "TRS MIDI in: RX GPIO (-1 = off)"
+        range -1 48
+        default 18
+        help
+            GPIO that reads the H11L1 opto's output (pin 4, pulled up to 3.3V
+            through 1k). -1 leaves MIDI in off. On N16R8 boards GPIO35-37
+            belong to the PSRAM; don't use them.
+
     config HRT_TRS_RUNNING_STATUS
         bool "TRS MIDI out: use running status"
         default y
