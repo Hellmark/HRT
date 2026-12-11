@@ -257,7 +257,7 @@
 			(uuid "fdf48aea-d291-4986-8c1b-8b191b4ad884")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-34_SOD68_P2.54mm_Vertical_AnodeUp.step"
+		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1190,7 +1190,7 @@
 			(uuid "493d2457-6da8-4615-addc-c707c8bdf171")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-34_SOD68_P2.54mm_Vertical_AnodeUp.step"
+		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -2531,7 +2531,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 1.27 2.37 270)
+			(at 2.94 2 270)
 			(layer "F.Fab")
 			(uuid "37208bbc-a91b-465f-8624-78560deab52d")
 			(effects
@@ -2631,7 +2631,7 @@
 			(uuid "ddb7916b-7366-4222-b780-29a174074952")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 1.27 -2.37 270)
+			(at 4.94 0 0)
 			(layer "F.Fab")
 			(uuid "c2c1e45f-636a-4ed6-9a07-736f8a9adceb")
 			(effects
@@ -2690,7 +2690,7 @@
 			)
 		)
 		(property "Value" "BAT85"
-			(at 1.27 3.14466 270)
+			(at 1.27 2.5 270)
 			(layer "F.Fab")
 			(uuid "330f7292-ddf3-460b-89af-237d31b157ef")
 			(effects
@@ -2842,7 +2842,7 @@
 			(uuid "76cab486-e9c1-4e79-a15d-e662fcc3effb")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-34_SOD68_P2.54mm_Vertical_AnodeUp.step"
+		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3290,7 +3290,7 @@
 			(uuid "ebee2b47-9d55-433b-8c7f-c523ea9af1fc")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-34_SOD68_P2.54mm_Vertical_AnodeUp.step"
+		(model "${KICAD10_3DMODEL_DIR}/Diode_THT.3dshapes/D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3309,7 +3309,7 @@
 		(descr "6-lead though-hole mounted DIP package, row spacing 7.62mm (300 mils), Socket")
 		(tags "THT DIP DIL PDIP 2.54mm 7.62mm 300mil Socket")
 		(property "Reference" "U2"
-			(at 3.81 -2.33 0)
+			(at 6 -2.33 0)
 			(layer "F.SilkS")
 			(uuid "d53e2e16-2921-4f7e-94e1-aa3c3602e41c")
 			(effects
