@@ -7,6 +7,7 @@ cd "$(dirname "$0")/generator"
 python3 make_footprints.py
 python3 make_pcb.py
 python3 fill.py ../kicad/HRT.kicad_pcb          # separate process: filling a fresh board in-process is unreliable
+python3 tidy_silk.py ../kicad/HRT.kicad_pcb
 python3 make_sch.py
 cd ../kicad
 kicad-cli sch erc --severity-all --exit-code-violations -o ../erc.txt HRT.kicad_sch

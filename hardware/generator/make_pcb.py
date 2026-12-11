@@ -395,11 +395,12 @@ r.update(min_clearance=CLR, min_track_width=W, min_copper_edge_clearance=EDGE_CL
 nc0 = d['net_settings']['classes'][0]
 nc0.update(clearance=CLR, track_width=W, via_diameter=VIA_D, via_drill=VIA_DRILL)
 sev = d['board']['design_settings']['rule_severities']
-# A milled board has no silkscreen, the library footprints are changed on
-# purpose (bigger pads, bottom-only copper, standard drills), and the pours
-# keep their floating islands on purpose (see zone()).
-for k in ('silk_overlap', 'silk_edge_clearance', 'silk_over_copper', 'lib_footprint_mismatch', 'lib_footprint_issues',
-          'isolated_copper'):
+# The jacks' outlines run past the board edge on purpose (their noses stick
+# out), the library footprints are changed on purpose (bigger pads,
+# bottom-only copper, standard drills), and the pours keep their floating
+# islands on purpose (see zone()). Overlapping labels are still reported:
+# tidy_silk.py places them.
+for k in ('silk_edge_clearance', 'lib_footprint_mismatch', 'lib_footprint_issues', 'isolated_copper'):
     sev[k] = 'ignore'
 json.dump(d, open(pro, 'w'), indent=2)
 print('failed:', failed)

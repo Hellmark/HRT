@@ -12,9 +12,9 @@ Both pictures look down through the board from the top. The grey outlines are th
 
 | Check | Assumed in the design | If it's different |
 |---|---|---|
-| Distance between the dev board's two pin rows, centre to centre | 25.4 mm (from the board's 28 mm width) | Change `DEV_ROW_SPACING` in `generator/design.py` and run `build.sh` |
-| Where the pins sit along the dev board | Centred on the 57 mm PCB, so the last pin (GND) is about 1.8 mm from the USB end | Only moves where the USB ports land against the bottom edge |
-| The TRS jacks' pin positions | The Amazon PJ-307-style 5-pin jacks as measured for The_SynthNES: sleeve at the front centre, tip and ring 5 mm back at ±5 mm, switch pins 10 mm back at ±2.5 mm | Edit `kicad/hrt.pretty/Jack_3.5mm_PJ-307_5pin.kicad_mod` |
+| Distance between the dev board's two pin rows, center to center | 25.4 mm (from the board's 28 mm width) | Change `DEV_ROW_SPACING` in `generator/design.py` and run `build.sh` |
+| Where the pins sit along the dev board | Centered on the 57 mm PCB, so the last pin (GND) is about 1.8 mm from the USB end | Only moves where the USB ports land against the bottom edge |
+| The TRS jacks' pin positions | The Amazon PJ-307-style 5-pin jacks as measured for The_SynthNES: sleeve at the front center, tip and ring 5 mm back at ±5 mm, switch pins 10 mm back at ±2.5 mm | Edit `kicad/hrt.pretty/Jack_3.5mm_PJ-307_5pin.kicad_mod` |
 
 Which side of the jack is the tip doesn't matter: MIDI in takes either way round, and MIDI out's Type A/B setting in menuconfig swaps tip and ring if the guess is wrong.
 
@@ -68,7 +68,7 @@ The firmware's defaults match: MIDI out tip on GPIO14 and ring on GPIO13, MIDI i
 | Path | What it is |
 |---|---|
 | `build.sh` | Regenerates everything from `generator/design.py`, runs KiCad's ERC and DRC (including schematic-to-PCB parity), and writes the milling files, schematic PDF, BOM and pictures. Needs KiCad 10, numpy and Inkscape. |
-| `generator/` | `design.py` (parts, nets, positions, milling rules), `make_footprints.py` (the dev board socket), `make_pcb.py` (placement, a small grid router, wire vias, pours), `make_sch.py` (schematic). Adapted from The_SynthNES's generator. |
-| `kicad/` | The KiCad project: open `HRT.kicad_pro`. Edits made in KiCad are lost the next time `build.sh` runs, so change `design.py` instead. |
+| `generator/` | `design.py` (parts, nets, positions, milling rules), `make_footprints.py` (the dev board socket), `make_pcb.py` (placement, a small grid router, wire vias, pours), `make_sch.py` (schematic), `tidy_silk.py` (moves every label to a free spot clear of pads, outlines and other labels; it works on the board file, so it can also be run after editing in KiCad). Adapted from The_SynthNES's generator. |
+| `kicad/` | The KiCad project: open `HRT.kicad_pro`. The board now has edits made in KiCad (the logo and the name), which `build.sh` would overwrite: export from the board as it is, and move those edits into the generator before running `build.sh` again. |
 | `gerber/` | Milling files |
 | `HRT_schematic.pdf`, `HRT_BOM.csv` | Schematic and parts list |
