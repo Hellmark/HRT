@@ -43,3 +43,7 @@ Removed the Python generator (`hardware/generator/`) and `hardware/build.sh` fro
 ## 2026-12-11 (case)
 
 Started a 3D-printed case for the carrier board in SolidCraft (`hardware/case/`). The board screws into the base on its three M3 holes, with nut traps underneath, and the lid fits over it with a tongue and groove and two screws from below in an 8 mm strip on the right. The two jack holes are split between base and lid on the jacks' centerline, and one window in the lid's front takes both USB-C plugs. Every size is a parameter. The jack and USB heights are estimates still to be measured, and the pairing button and status LED have no opening yet.
+
+## 2026-12-11 (case closure)
+
+The case now closes with four screws instead of five. The screws at the board's back corners (H1 and H2) go up through the base and the board into pillars in the lid, so they clamp the board and close the case at once. The middle hole still holds the board, and one screw at the front right holds the lid's front. The nut traps under the standoffs are gone: they were wider than the standoffs and cut through their roots, so the standoffs would have snapped off easily. Every screw now goes in from below with a countersunk head, and the middle one takes its nut on top of the board. The back standoffs are blocks joined to the walls, the middle one is 8 mm across with a rounded root, and the strip on the right is 2 mm narrower.
