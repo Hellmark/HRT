@@ -17,12 +17,15 @@ Nothing goes back out where it came in, so HRT can't make a MIDI loop by itself;
 | Part | State |
 |---|---|
 | USB MIDI host (keyboard in and out) | Written, builds. Not yet tried on hardware. |
-| TRS MIDI out (Type A or B) | Written, builds; GPIO17 and GPIO16, running status. Not yet tried on hardware. |
+| TRS MIDI out (Type A or B) | Written, builds; GPIO14 and GPIO13, running status. Not yet tried on hardware. |
 | BLE MIDI in and out (peripheral) | Written, builds; advertises as "HRT", one central at a time. Not yet tried on hardware. |
 | TRS MIDI in (H11L1 opto) | Written, builds; GPIO18. Not yet tried on hardware. |
 | Pairing button (GPIO4 + BOOT) and status LED | Written, builds. Not yet tried on hardware. |
+| Carrier PCB ([hardware/](hardware/README.md)) | Designed, passes KiCad's checks. Not yet milled. |
 
 ## Hardware
+
+The [carrier PCB](hardware/README.md) puts all of the wiring below on one 50 × 70 mm board that the dev board plugs into.
 
 | Part | Notes |
 |---|---|
@@ -52,13 +55,13 @@ GPIO35–37 belong to the octal PSRAM on N16R8 boards, so don't use them.
 
 | From | Through | To |
 |---|---|---|
-| GPIO17 | 22 Ω | TRS **tip** |
-| GPIO16 | 22 Ω | TRS **ring** |
+| GPIO14 | 22 Ω | TRS **tip** |
+| GPIO13 | 22 Ω | TRS **ring** |
 | GND | | TRS **sleeve** (MIDI pin 2) |
 
 TRS Type A, the MIDI Association standard, has the data (MIDI pin 5) on the tip and the current source (pin 4) on the ring. Some gear (older Arturia and Novation) uses Type B, which swaps them. With both tip and ring on GPIOs, the firmware sends the data on one and holds the other high, so the **jack type is a setting** (Type A by default) rather than wiring. The two 22 Ω resistors add up to the 43 Ω the MIDI spec asks for at 3.3 V.
 
-The simple wiring also works, for Type A only: GPIO17 through 10 Ω to the tip, 3.3 V through 33 Ω to the ring, and the ring GPIO set to −1.
+The simple wiring also works, for Type A only: GPIO14 through 10 Ω to the tip, 3.3 V through 33 Ω to the ring, and the ring GPIO set to −1.
 
 ### TRS MIDI in
 
@@ -101,6 +104,7 @@ The button needs no resistor: HRT turns on the pin's internal pull-up. BOOT does
 | `main/` | The app: `usb_midi_host.c` (USB host class driver, both directions), `trs_midi.c` (UART MIDI in and out), `ble_midi.c` (NimBLE peripheral, both directions, pairing), `panel.c` (pairing button and status LED), `main.c` (queue and router task) |
 | `components/midi_core/` | Plain C with no ESP-IDF dependency, tested on the PC: USB-MIDI packets both ways, BLE-MIDI packets both ways, the MIDI byte-stream parser (`midi_parser.c`, used by TRS in and BLE in), running status, and the router (`midi_router.c`: who goes where, SysEx hold) |
 | `test/` | Host tests for `midi_core` |
+| `hardware/` | The carrier PCB: KiCad project, the Python generator it is built from, milling files ([details](hardware/README.md)) |
 
 ## Building
 
@@ -113,8 +117,8 @@ The button needs no resistor: HRT turns on the pin's internal pull-up. BOOT does
 
 | Setting | Default | What it does |
 |---|---|---|
-| TRS MIDI out: tip GPIO | 17 | The pin wired to the out jack's tip |
-| TRS MIDI out: ring GPIO | 16 | The pin wired to the out jack's ring; −1 for the simple wiring (ring on 3.3 V) |
+| TRS MIDI out: tip GPIO | 14 | The pin wired to the out jack's tip |
+| TRS MIDI out: ring GPIO | 13 | The pin wired to the out jack's ring; −1 for the simple wiring (ring on 3.3 V) |
 | TRS MIDI out: jack type | Type A | Type B swaps tip and ring, for gear that uses it. Needs the ring GPIO. |
 | TRS MIDI in: RX GPIO | 18 | The pin the opto's output drives; −1 turns MIDI in off |
 | TRS MIDI out: use running status | on | Leaves out repeated channel status bytes. The MIDI spec requires receivers to handle this; turn it off for one that doesn't. |

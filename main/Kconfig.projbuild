@@ -3,7 +3,7 @@ menu "HRT"
     config HRT_TRS_TIP_GPIO
         int "TRS MIDI out: tip GPIO"
         range 0 48
-        default 17
+        default 14
         help
             GPIO wired to the out jack's tip through 22 ohms (or 10 ohms in
             the simple wiring, see the ring GPIO). On N16R8 boards GPIO35-37
@@ -12,7 +12,7 @@ menu "HRT"
     config HRT_TRS_RING_GPIO
         int "TRS MIDI out: ring GPIO (-1 = ring on 3.3V)"
         range -1 48
-        default 16
+        default 13
         help
             GPIO wired to the out jack's ring through 22 ohms. With both tip
             and ring on GPIOs, the firmware picks which one carries the data
