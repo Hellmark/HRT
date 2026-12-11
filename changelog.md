@@ -1,0 +1,5 @@
+# Changelog
+
+## 2026-12-10
+
+Started HRT (Host, Relay, Transmit) as an ESP-IDF v6.1 project for the ESP32-S3. A USB MIDI keyboard plugs into the S3's native USB port running in host mode, and its MIDI will go out on a TRS Type A jack and as a Bluetooth LE MIDI peripheral. This first step is the USB side. `main/usb_midi_host.c` is a class driver on the `espressif/usb` host library. It looks through each new device's configuration for an Audio class MIDI Streaming interface, claims it, and keeps a read running on its first IN endpoint (bulk, or interrupt for the odd device that uses one). It handles up to four devices, hubs included (`CONFIG_USB_HOST_HUBS_SUPPORTED`), and cleans up when one is unplugged. The 4-byte USB-MIDI packets are turned into plain MIDI bytes by `components/midi_core/usb_midi_packet.c`, which has no ESP-IDF dependency and is covered by host tests in `test/`, SysEx in pieces included. For now `main.c` only logs each message in hex. The console stays on UART0 because the native USB pins are taken by the host port. The firmware builds, and the host tests pass; it has not run on hardware yet.

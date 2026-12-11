@@ -1,0 +1,6 @@
+# ESP-IDF build output and the host test build
+build/
+# ESP-IDF generates sdkconfig from sdkconfig.defaults
+sdkconfig
+sdkconfig.old
+managed_components/
