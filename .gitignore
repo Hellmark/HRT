@@ -9,7 +9,10 @@ hardware/kicad/*-backups/
 hardware/kicad/fp-info-cache
 hardware/kicad/*.kicad_prl
 hardware/kicad/*.lck
-hardware/generator/__pycache__/
 hardware/erc.txt
 hardware/drc.txt
 hardware/kicad/.history/
+# The generator the board started from: kept on disk, no longer part of the project
+# (the board has been edited in KiCad since, and running it would undo that)
+hardware/generator/
+hardware/build.sh

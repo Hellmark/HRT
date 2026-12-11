@@ -104,7 +104,7 @@ The button needs no resistor: HRT turns on the pin's internal pull-up. BOOT does
 | `main/` | The app: `usb_midi_host.c` (USB host class driver, both directions), `trs_midi.c` (UART MIDI in and out), `ble_midi.c` (NimBLE peripheral, both directions, pairing), `panel.c` (pairing button and status LED), `main.c` (queue and router task) |
 | `components/midi_core/` | Plain C with no ESP-IDF dependency, tested on the PC: USB-MIDI packets both ways, BLE-MIDI packets both ways, the MIDI byte-stream parser (`midi_parser.c`, used by TRS in and BLE in), running status, and the router (`midi_router.c`: who goes where, SysEx hold) |
 | `test/` | Host tests for `midi_core` |
-| `hardware/` | The carrier PCB: KiCad project, the Python generator it is built from, milling files ([details](hardware/README.md)) |
+| `hardware/` | The carrier PCB: KiCad project and milling files ([details](hardware/README.md)) |
 
 ## Building
 
