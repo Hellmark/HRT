@@ -10,6 +10,14 @@ A 3D-printed case in two halves, with a button and a light pipe, for the [carrie
 
 **First draft, not printed yet.**
 
+## USB opening
+
+![The USB opening from the front](case_usb.png)
+
+One opening in the lid's front, shaped as two rounded slots, one centered on each USB-C port. The port positions come from the dev board's assembly drawing, which puts them 11.96 mm apart. Each slot is 12.6 × 7 mm with 2.5 mm corners. They overlap by 0.64 mm, so the opening is 24.56 mm wide overall, with a 1.3 mm notch top and bottom marking the middle and no wall between the ports. A plug's plastic body has to pass into the wall for the plug to seat, so the slots are sized for the body, not the metal plug. Any two plugs that fit the bare board side by side also fit the case. A 0.5 mm chamfer around the outside edge guides a plug in.
+
+The slots can't be made narrower than `usb_pitch + 0.3 mm`. Any narrower and they would come apart, leaving a sliver of wall between the ports too thin to print. SolidCraft refuses such a value.
+
 ## Pairing button
 
 A printed plunger presses SW1 through the lid. Its 6 mm cap comes up through a hole in the top, an 8 mm flange under the lid's ceiling stops it falling out, and a 4 mm stem reaches down to the switch. The flange rides in a short guide under the ceiling, so the long stem can't tip. Nothing holds the plunger up, so it rests on the switch:
@@ -49,7 +57,7 @@ At 0 the lid's counterbore and hole and the light pipe body are suppressed, and 
 | Part | How |
 |---|---|
 | Base | As it comes, floor on the bed |
-| Lid | Upside down, top on the bed. The USB window is a 23 mm bridge. |
+| Lid | Upside down, top on the bed. The USB opening's lower edge becomes a 24.6 mm bridge, and its middle notch may sag a little. |
 | Button | Upside down, cap on the bed. The flange overhangs the cap by 1 mm. |
 | Light pipe | Head on the bed, in clear or natural filament. 100% infill carries the light best. |
 
@@ -74,7 +82,7 @@ These sizes are estimates from the board drawing, not measured on the real parts
 |---|---|---|
 | The jacks' front collar | 6.4 mm hole, centered 2.5 mm above the board's top | `jack_d`, `jack_z` |
 | The USB-C ports' height | Window centered 14.2 mm above the board's top (the dev board sits 11 mm up on its sockets, with the ports on top of it) | `usb_z` |
-| The USB plug bodies | One 23 × 7 mm window for both plugs | `usb_w`, `usb_h` |
+| The USB plug bodies | Up to 12.6 × 7 mm each | `usb_slot_w`, `usb_h` |
 | Room under the board | 5 mm for solder joints and trimmed leads | `under` |
 | Room over the board | 19 mm from the board's top to the lid's ceiling | `top_gap` |
 | SW1's height | 5 mm from the board to the top of the plunger (common 6 mm tact switches are 4.3 or 5 mm) | `sw_h` |
@@ -90,6 +98,9 @@ These sizes are estimates from the board drawing, not measured on the real parts
 | `wall`, `floor_t`, `top_t` | 2 mm | Wall, floor and top thickness |
 | `ext_r` | 6 mm | Extra room on the right for the front lid screw |
 | `lip_h`, `fit` | 1.5, 0.15 mm | Tongue height and its gap in the groove |
+| `usb_c`, `usb_pitch` | 35.25, 11.96 mm | Midpoint between the two USB-C ports, and how far apart they are |
+| `usb_z` | 14.2 mm | Height of the ports' centers above the board's top |
+| `usb_slot_w`, `usb_h`, `usb_r` | 12.6, 7, 2.5 mm | Each port's slot: width (at least `usb_pitch + 0.3 mm`), height and corner radius (under `usb_h/2`) |
 | `btn_x`, `btn_y` | 6.75, 52.75 mm | SW1's center |
 | `sw_h`, `sw_gap` | 5, 0.3 mm | SW1's height, and the slack left above it for a switch a little taller |
 | `btn_d`, `btn_out` | 6, 2 mm | The cap's diameter, and how far it would stand out of the lid with the flange against the ceiling |
