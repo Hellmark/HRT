@@ -12,8 +12,8 @@ Both pictures look down through the board from the top. The top one has the part
 
 | Check | Assumed in the design | If it's different |
 |---|---|---|
-| Distance between the dev board's two pin rows, center to center | 25.4 mm (from the board's 28 mm width) | Move the right-hand row (pads 23–44) in `kicad/hrt.pretty/ESP32-S3_DevKit_Socket.kicad_mod`, update the footprint on the board (Tools → Update Footprints from Library), fix the traces to that row and export the milling files again |
-| Where the pins sit along the dev board | Centered on the 57 mm PCB, so the last pin (GND) is about 1.8 mm from the USB end | Only moves where the USB ports land against the bottom edge |
+| Distance between the dev board's two pin rows, center to center | 25.4 mm: 1000 mil in the dev board's assembly drawing | Move the right-hand row (pads 23–44) in `kicad/hrt.pretty/ESP32-S3_DevKit_Socket.kicad_mod`, update the footprint on the board (Tools → Update Footprints from Library), fix the traces to that row and export the milling files again |
+| Where the pins sit along the dev board | Centered on the 57 mm PCB, so the last pin (GND) is about 1.8 mm from the USB end: the assembly drawing puts the end pins 75 mil from each end | Only moves where the USB ports land against the bottom edge |
 | The TRS jacks' pin positions | The Amazon PJ-307-style 5-pin jacks as measured for The_SynthNES: sleeve at the front center, tip and ring 5 mm back at ±5 mm, switch pins 10 mm back at ±2.5 mm | Edit `kicad/hrt.pretty/Jack_3.5mm_PJ-307_5pin.kicad_mod` |
 
 Which side of the jack is the tip doesn't matter: MIDI in takes either way round, and MIDI out's Type A/B setting in menuconfig swaps tip and ring if the guess is wrong.

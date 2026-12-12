@@ -22,7 +22,7 @@ Nothing goes back out where it came in, so HRT can't make a MIDI loop by itself;
 | TRS MIDI in (H11L1 opto) | Written, builds; GPIO18. Not yet tried on hardware. |
 | Pairing button (GPIO4 + BOOT) and status LED | Written, builds. Not yet tried on hardware. |
 | Carrier PCB ([hardware/](hardware/README.md)) | Designed, passes KiCad's checks. Not yet milled. |
-| Case ([hardware/case/](hardware/case/README.md)) | First draft in SolidCraft, not printed yet. Pairing button plunger in; no LED opening yet. |
+| Case ([hardware/case/](hardware/case/README.md)) | First draft in SolidCraft, not printed yet. Pairing button plunger and an optional LED light pipe in. |
 
 ## Hardware
 

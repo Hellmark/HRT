@@ -1,6 +1,6 @@
 # HRT case
 
-A 3D-printed case in two halves and a button for the [carrier board](../README.md), held together by four screws from below. The two at the board's back corners (H1 and H2) do two jobs: they go up through the base, the board and into pillars in the lid, so they clamp the board and close the case. The middle hole (H3) holds the board down, and one more screw at the front right holds the front of the lid. A tongue and groove lines the halves up. Outside size: 60.6 × 74.6 × 29.6 mm, and 31.6 mm to the top of the button.
+A 3D-printed case in two halves, with a button and a light pipe, for the [carrier board](../README.md), held together by four screws from below. The two at the board's back corners (H1 and H2) do two jobs: they go up through the base, the board and into pillars in the lid, so they clamp the board and close the case. The middle hole (H3) holds the board down, and one more screw at the front right holds the front of the lid. A tongue and groove lines the halves up. Outside size: 60.6 × 74.6 × 29.6 mm, and 31.6 mm to the top of the button.
 
 ![The closed case](case.png)
 
@@ -8,7 +8,7 @@ A 3D-printed case in two halves and a button for the [carrier board](../README.m
 |---|---|
 | ![The base](case_base.png) | ![The lid from below](case_lid.png) |
 
-**First draft, not printed yet.** The status LED is still inside the case (see "Not in yet").
+**First draft, not printed yet.**
 
 ## Pairing button
 
@@ -20,13 +20,29 @@ A printed plunger presses SW1 through the lid. Its 6 mm cap comes up through a h
 | 4.3 mm | 1.0 mm |
 | Over 5.3 mm | Switch held down: set `sw_h` to the switch's height and export again |
 
+## Status LED light pipe
+
+A 3 mm rod, printed in clear or natural filament, carries the dev board's RGB LED up through the lid. Its 5 mm head sits in a 1 mm counterbore in the lid's top and stands 0.5 mm out with a rounded edge; the rod is a snug fit in its 3.1 mm hole and ends 0.5 mm above the LED. It stays thin because a tall round part, likely a capacitor, stands about 2.2 mm to the LED's left. The LED's position comes from the dev board's assembly drawing: 12.1 mm right of the 3V3 pin row and 36.9 mm down from pin 1.
+
+The light pipe is optional, for a case printed in clear filament that needs no hole:
+
+| Way | How |
+|---|---|
+| Parameter | `led_pipe`: 1 for the light pipe, 0 for none. Only 0 and 1 are allowed. |
+| Configuration | The rows **Light pipe** and **Clear case** set it |
+| Ready-made | `HRT_case_lid_no_pipe.stl` is the lid with no hole |
+
+At 0 the lid's counterbore and hole and the light pipe body are suppressed, and the lid is exactly the one without them.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `HRT_case.sc` | The SolidCraft design. Every size is a parameter (table below). |
-| `HRT_case.step` | Both halves and the button, for other CAD programs |
+| `HRT_case.step` | Both halves, the button and the light pipe, for other CAD programs |
 | `HRT_case_base.stl`, `HRT_case_lid.stl`, `HRT_case_button.stl` | For printing |
+| `HRT_case_light_pipe.stl` | The light pipe, for printing in clear or natural filament |
+| `HRT_case_lid_no_pipe.stl` | The lid with no light pipe hole, for a clear case |
 
 ## Printing
 
@@ -35,8 +51,9 @@ A printed plunger presses SW1 through the lid. Its 6 mm cap comes up through a h
 | Base | As it comes, floor on the bed |
 | Lid | Upside down, top on the bed. The USB window is a 23 mm bridge. |
 | Button | Upside down, cap on the bed. The flange overhangs the cap by 1 mm. |
+| Light pipe | Head on the bed, in clear or natural filament. 100% infill carries the light best. |
 
-Neither part needs supports.
+None of the parts needs supports.
 
 ## Assembly
 
@@ -44,7 +61,7 @@ Neither part needs supports.
 |---|---|---|
 | 1 | Run a steel M3 screw into the H2 pillar in the lid (back right, next to the antenna) once and take it out again, to cut the thread for the nylon screw | |
 | 2 | Put the carrier board in the base. Screw the middle hole (H3) from below, nut on top of the board, before the dev board goes in. | 1 × M3 × 12 countersunk, 1 × M3 nut |
-| 3 | Drop the button into its hole from inside the lid, stem first through the guide |  |
+| 3 | Drop the button into its hole from inside the lid, stem first through the guide. Push the light pipe into its hole from the top until the head sits in its counterbore. |  |
 | 4 | Plug in the dev board, put the lid on, and screw it on from below: the two back corners through the board into the lid's pillars, and the front right corner | 3 × M3 × 20 countersunk, self-tapping into the plastic; **nylon** at the back right (H2) |
 
 The H2 pillar is 5.4 mm wide, thinner than the others, to clear the antenna.
@@ -61,6 +78,8 @@ These sizes are estimates from the board drawing, not measured on the real parts
 | Room under the board | 5 mm for solder joints and trimmed leads | `under` |
 | Room over the board | 19 mm from the board's top to the lid's ceiling | `top_gap` |
 | SW1's height | 5 mm from the board to the top of the plunger (common 6 mm tact switches are 4.3 or 5 mm) | `sw_h` |
+| The LED's height | Its top 13.6 mm above the board's top (11 mm sockets, 1.6 mm dev board, 1 mm LED) | `led_top` |
+| The light pipe's fit | 3.1 mm hole for the 3 mm rod; too loose, glue it or lower `pipe_fit` | `pipe_fit` |
 
 ## Parameters
 
@@ -77,10 +96,10 @@ These sizes are estimates from the board drawing, not measured on the real parts
 | `fl_d`, `fl_t` | 8, 2 mm | The flange's diameter and thickness |
 | `stem_d` | 4 mm | The stem's diameter |
 | `guide_l` | 4 mm | How far the guide hangs below the ceiling |
-| `btn_clr` | 0.2 mm | Gap around the cap and the flange |
+| `btn_clr` | 0.2 mm | Gap around the cap and the flange, and around the light pipe's head |
+| `led_pipe` | 1 | 1: light pipe; 0: none, for a clear case |
+| `led_x`, `led_y` | 34.71, 18.76 mm | The RGB LED's center |
+| `led_top`, `led_gap` | 13.6, 0.5 mm | The LED's top above the board, and the gap between it and the pipe |
+| `pipe_d`, `pipe_fit` | 3, 0.1 mm | The rod's diameter, and how much bigger its hole is |
+| `pipe_head_d`, `pipe_head_t` | 5, 1.5 mm | The head's diameter and thickness (1 mm of it sits in the counterbore) |
 
-## Not in yet
-
-| What | Why it matters |
-|---|---|
-| Status LED | The RGB LED is on the dev board, under the lid: needs a hole or a light pipe. |
